@@ -1,0 +1,12 @@
+import { route, json } from '@/lib/http';
+import type { StatsResponse } from '@/lib/contracts/api';
+import { requireAdmin } from '@/lib/auth/guards';
+import { services } from '@/lib/services';
+
+export const dynamic = 'force-dynamic';
+
+export const GET = route(async (req) => {
+  await requireAdmin(req);
+  const res = await services.stats.getStats();
+  return json<StatsResponse>(res);
+});

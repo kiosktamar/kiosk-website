@@ -52,6 +52,16 @@
 
 ---
 
+## ריצה 5: הזמנות וסטטיסטיקה (Run 05 — Orders & Statistics)
+
+בריצה זו נבנה מנוע ההזמנות והסטטיסטיקה של המערכת:
+- `lib/services/OrderService.ts`: יצירת הזמנות אטומית בטרנזקציה עם נעילת שורות (`FOR UPDATE`), תמחור מלא בשרת (`OrderPricing`), הורדת מלאי מותנית (`updateMany`), טיפול בהתנגשות קוד הזמנה, רשימות הזמנות לתלמיד ולמנהל, ומעברי סטטוס אטומיים (`OrderStatusMachine`) עם החזרת מלאי בביטול.
+- `lib/services/StatsService.ts`: שאילתות SQL פרמטריות לסטטיסטיקה יומית (14 יום), סיכום היום ו-5 המוצרים המובילים (7 ימים).
+- 5 נקודות קצה ב-Route Handlers תחת `app/api/orders/`, `app/api/orders/mine/`, `app/api/admin/orders/`, `app/api/admin/orders/[id]/status/`, `app/api/admin/stats/`.
+- בדיקות אינטגרציה מקיפות כולל בדיקות מקביליות למניעת מכירת יתר, אכיפת מגבלת הזמנות פתוחות ומרוץ בין מכשירי צוות.
+
+---
+
 ## דרישות מערכת (Prerequisites)
 
 - **Node.js**: גרסה 22 LTS ומעלה (`"engines": { "node": ">=22" }`).

@@ -4,11 +4,16 @@ import { AuthService } from './AuthService';
 import { UserService } from './UserService';
 import { KioskService } from './KioskService';
 import { InventoryService } from './InventoryService';
+import { OrderService } from './OrderService';
+import { StatsService } from './StatsService';
+
+const kioskService = new KioskService(prisma);
 
 export const services = {
   auth: new AuthService(prisma),
   users: new UserService(prisma),
-  kiosk: new KioskService(prisma),
+  kiosk: kioskService,
   inventory: new InventoryService(prisma),
-  // run 5 adds: orders, stats
+  orders: new OrderService(prisma, kioskService),
+  stats: new StatsService(prisma),
 };
