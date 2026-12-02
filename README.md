@@ -19,6 +19,39 @@
 
 ---
 
+## ריצה 2: ליבה משותפת (Run 02 — Shared Core & Contracts)
+
+בריצה זו נבנתה שכבת הליבה המשותפת (איזומורפית, משותפת לצד הלקוח ולצד השרת):
+- חוזי API מלאים ב-TypeScript (`lib/contracts/api.ts`).
+- קטלוג שגיאות וטיפול חריגות מרכזי (`lib/contracts/errors.ts`, `lib/errors/AppError.ts`, `lib/errors/errors.ts`).
+- אובייקטי דומיין טהורים: `Money`, `IsraelTime`, `PhoneNumber`, `OrderCode`, `OrderStatusMachine`, `OrderPricing`.
+- סכמות אימות מלאות ב-Zod לכל הבקשות במערכת (`lib/validation/`).
+- מעטפת Route Handler מרכזית (`lib/http/route.ts`, `lib/http/body.ts`).
+
+---
+
+## ריצה 3: אימות והרשאות (Run 03 — Authentication & Authorization)
+
+בריצה זו נבנו כל שירותי ההזדהות וניהול המשתמשים:
+- מנגנון אימות סיסמאות עם `bcryptjs`.
+- ניהול סשנים ועוגיות מאובטחות `kt_session` עם `jose` (JWT).
+- שומרי הרשאות: `requireUser`, `requireStudent`, `requireAdmin`, `getSessionUser`.
+- שירותי `AuthService` ו-`UserService`.
+- 11 נקודות קצה ב-`app/api/auth/`, `app/api/account/`, `app/api/admin/users/`, `app/api/admin/password/`.
+
+---
+
+## ריצה 4: קיוסק, תפריט וניהול מלאי (Run 04 — Kiosk, Menu & Inventory)
+
+בריצה זו נבנו בצד השרת מצב הקיוסק, התפריט לתלמיד, וניהול המוצרים והמלאי:
+- `lib/services/availability.ts`: פונקציות זמינות טהורות (`isSingleAvailable`, `isComboAvailable`, `allowedToppingKinds`).
+- `lib/services/KioskService.ts`: ניהול מצב קיוסק (פתוח/סגור, שעת סגירה עתידית, חישוב בזמן אמת ללא Cron).
+- `lib/services/InventoryService.ts`: תפריט עשיר לתלמיד עם חישוב זמינות ועסקיות ללא בעיית N+1, וכל נקודות הקצה של ניהול מוצרים, מלאי, שיוכי תוספות והגדרת עסקיות.
+- 10 נקודות קצה ב-9 קובצי Route Handler תחת `app/api/kiosk/status/`, `app/api/admin/kiosk/`, `app/api/menu/`, `app/api/admin/products/`, `app/api/admin/toppings/`.
+- בדיקות יחידה מקיפות למצב קיוסק וזמינות, ובדיקות אינטגרציה מלאות.
+
+---
+
 ## דרישות מערכת (Prerequisites)
 
 - **Node.js**: גרסה 22 LTS ומעלה (`"engines": { "node": ">=22" }`).
