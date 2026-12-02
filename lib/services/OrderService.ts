@@ -297,15 +297,24 @@ export class OrderService {
       const allowedKinds = new Set(allowedToppingKinds(targetProduct.category));
       const resolved: LoadedTopping[] = [];
 
+      // Check 5: all toppings must exist, be associated with the product, and be allowed by category
       for (const tid of toppingIds) {
         const topping = toppingsMap.get(tid);
         if (!topping || !associated.has(tid) || !allowedKinds.has(topping.kind)) {
           throw new AppError('INVALID_ORDER');
         }
-        if (!topping.is_available) {
-          throw Errors.itemUnavailable(topping.name, [], getToppingLineIndexes(tid));
-        }
         resolved.push(topping);
+      }
+
+      // Check 6: all toppings must be available
+      for (const topping of resolved) {
+        if (!topping.is_available) {
+          throw Errors.itemUnavailable(
+            topping.name,
+            [],
+            getToppingLineIndexes(topping.topping_id),
+          );
+        }
       }
 
       return resolved;
