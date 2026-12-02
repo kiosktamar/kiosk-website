@@ -1,0 +1,57 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background-color: color-mix(in srgb, var(--color-text) 55%, transparent);
+}
+
+.backdropSheet {
+  align-items: flex-end;
+  padding: 0;
+}
+
+.panel {
+  width: 100%;
+  max-width: 28rem;
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.panelSheet {
+  max-width: 32rem;
+  max-height: 85dvh;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  border-start-start-radius: 16px;
+  border-start-end-radius: 16px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.body {
+  padding: 1.25rem;
+  overflow-y: auto;
+}

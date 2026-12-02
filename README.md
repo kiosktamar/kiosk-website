@@ -62,6 +62,17 @@
 
 ---
 
+## ריצה 6: תשתית ממשק ומסכי כניסה (Run 06 — UI Infrastructure & Auth Screens)
+
+בריצה זו הוקמה תשתית צד הלקוח ומערכת העיצוב המלאה של האפליקציה:
+- **מערכת העיצוב (`app/globals.css`, `app/layout.tsx`, `app/providers.tsx`)**: פלטת צבעים במשתני CSS, גופן `Heebo` דרך `next/font/google`, תמיכה מלאה ב-`RTL`, יעד מגע מינימלי `44px`, ומניעת זום אוטומטי ב-iPhone (`16px` בשדות קלט).
+- **שכבת הנתונים בצד הלקוח (`lib/client/`)**: עטיפת `fetch` אחידה (`api.ts`, `ApiError`), הגדרות `TanStack Query` וניתוק אחיד על `UNAUTHENTICATED`/`ACCOUNT_BLOCKED` (`queryClient.ts`), מפתחות שאילתה מרכזיים (`queryKeys.ts`), `useKioskStatus`, `useSessionKeepAlive`, `SessionProvider`, `storage.ts`, `sound.ts`, וחוזה הניווט (`studentNav.ts`, `adminNav.ts`).
+- **ספריית רכיבי UI משותפים (`components/ui/`)**: `Button`, `IconButton`, `TextField`, `PasswordField`, `QuantityStepper`, `Switch`, `Checkbox`, `RadioGroup`, `SegmentedControl`, `ChipToggle`, `Dialog`, `ConfirmDialog`, `ToastProvider`/`useToast`, `Skeleton`, `EmptyState`, `ErrorState`, `Badge`, `StatusBadge`, `Card`, `PageHeader`, `MoneyText`, `Spinner`.
+- **מסכי כניסה (`app/page.tsx`, `components/auth/AuthFlow.tsx`)**: זיהוי טלפון, התחברות (כולל תזכורת החלפת סיסמת ברירת מחדל), והרשמה עם אימותים ו-`data-testid` תואמים לאפיון.
+- **שלד התלמיד והמנהל (`components/shell/`, `app/(student)/`, `app/admin/`)**: שומרי סשן ותפקיד בשרת, פס מצב קיוסק עליון קבוע (`KioskStatusBar`), ניווט תחתון (`BottomNav`), דפי שלד ("בבנייה") לריצות 7 ו-8, כפתור התנתקות פעיל ב-`/account` וב-`/admin/manage`, ודפי `app/error.tsx` ו-`app/not-found.tsx`.
+
+---
+
 ## דרישות מערכת (Prerequisites)
 
 - **Node.js**: גרסה 22 LTS ומעלה (`"engines": { "node": ">=22" }`).

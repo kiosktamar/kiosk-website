@@ -1,0 +1,32 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.item {
+  border-radius: var(--radius-card);
+  background-color: var(--color-border);
+  animation: kt-pulse 1.4s ease-in-out infinite;
+}
+
+.line {
+  height: 1.25rem;
+  width: 100%;
+  border-radius: var(--radius-control);
+}
+
+.card {
+  height: 5.5rem;
+  width: 100%;
+}
+
+@keyframes kt-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}

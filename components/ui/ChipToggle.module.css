@@ -1,0 +1,32 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: var(--touch-min);
+  padding-inline: 0.875rem;
+  padding-block: 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.9375rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.chipSelected {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary);
+  color: var(--color-on-color);
+  font-weight: 500;
+}
+
+.sublabel {
+  font-size: 0.8125rem;
+  opacity: 0.85;
+}
+
+.chip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

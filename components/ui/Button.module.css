@@ -1,0 +1,68 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: var(--touch-min);
+  padding-inline: 1rem;
+  padding-block: 0.625rem;
+  border-radius: var(--radius-control);
+  border: 1px solid transparent;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  user-select: none;
+  text-align: center;
+}
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.fullWidth {
+  width: 100%;
+}
+
+.primary {
+  background-color: var(--color-primary);
+  color: var(--color-on-color);
+}
+
+.primary:hover:not(:disabled),
+.primary:active:not(:disabled) {
+  background-color: var(--color-primary-dark);
+}
+
+.secondary {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+.secondary:hover:not(:disabled),
+.secondary:active:not(:disabled) {
+  background-color: var(--color-bg);
+}
+
+.danger {
+  background-color: var(--color-danger);
+  color: var(--color-on-color);
+}
+
+.danger:hover:not(:disabled),
+.danger:active:not(:disabled) {
+  opacity: 0.9;
+}
+
+.ghost {
+  background-color: transparent;
+  color: var(--color-text);
+}
+
+.ghost:hover:not(:disabled),
+.ghost:active:not(:disabled) {
+  background-color: var(--color-border);
+}

@@ -1,0 +1,32 @@
+.root {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+.segment {
+  min-height: var(--touch-min);
+  padding-inline: 0.75rem;
+  border: none;
+  border-radius: calc(var(--radius-control) - 2px);
+  background-color: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.segmentSelected {
+  background-color: var(--color-primary);
+  color: var(--color-on-color);
+}
+
+.segment:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

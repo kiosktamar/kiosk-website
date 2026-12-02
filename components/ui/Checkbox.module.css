@@ -1,0 +1,23 @@
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: var(--touch-min);
+  cursor: pointer;
+  user-select: none;
+  font-size: 1rem;
+  color: var(--color-text);
+}
+
+.disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--color-primary);
+  cursor: inherit;
+  flex-shrink: 0;
+}
