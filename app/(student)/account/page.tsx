@@ -1,11 +1,5 @@
-import { LogoutButton } from '@/components/shell/LogoutButton';
-import { EmptyState, PageHeader } from '@/components/ui';
+import { AccountView } from '@/components/student/AccountView';
 
 export default function StudentAccountPage() {
-  return (
-    <>
-      <PageHeader title="חשבון" actions={<LogoutButton />} />
-      <EmptyState title="בבנייה" />
-    </>
-  );
+  return <AccountView />;
 }

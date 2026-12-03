@@ -1,10 +1,5 @@
-import { EmptyState, PageHeader } from '@/components/ui';
+import { MenuView } from '@/components/student/MenuView';
 
 export default function StudentMenuPage() {
-  return (
-    <>
-      <PageHeader title="תפריט" />
-      <EmptyState title="בבנייה" />
-    </>
-  );
+  return <MenuView />;
 }

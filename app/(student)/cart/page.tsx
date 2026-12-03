@@ -1,10 +1,5 @@
-import { EmptyState, PageHeader } from '@/components/ui';
+import { CartView } from '@/components/student/CartView';
 
 export default function StudentCartPage() {
-  return (
-    <>
-      <PageHeader title="עגלה" />
-      <EmptyState title="בבנייה" />
-    </>
-  );
+  return <CartView />;
 }

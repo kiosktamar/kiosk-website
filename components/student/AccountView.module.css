@@ -1,0 +1,40 @@
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.phoneRow {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.phoneLabel {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.phoneValue {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  align-self: flex-start;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
