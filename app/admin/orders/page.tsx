@@ -1,10 +1,11 @@
-import { EmptyState, PageHeader } from '@/components/ui';
+import { OrdersView } from '@/components/admin/OrdersView';
+import { PageHeader } from '@/components/ui';
 
 export default function AdminOrdersPage() {
   return (
     <>
       <PageHeader title="הזמנות" />
-      <EmptyState title="בבנייה" />
+      <OrdersView />
     </>
   );
 }

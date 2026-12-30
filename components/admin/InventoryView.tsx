@@ -1,0 +1,273 @@
+'use client';
+
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Skeleton,
+  Switch,
+  useToast,
+} from '@/components/ui';
+import { ApiError } from '@/lib/client/api';
+import { useAdminProducts, useUpdateTopping } from '@/lib/client/adminQueries';
+import type { AdminToppingDTO } from '@/lib/contracts/api';
+import { SERVER_ERRORS } from '@/lib/contracts/errors';
+import { TOPPING_KIND_LABEL } from '@/lib/contracts/labels';
+import { PRICE_MAX_AGOROT, PRICE_STEP_AGOROT } from '@/lib/contracts/limits';
+import { Money } from '@/lib/domain/Money';
+import { AddItemModal } from './AddItemModal';
+import { InventoryProductRow } from './InventoryProductRow';
+import styles from './InventoryView.module.css';
+
+function agorotToShekelInput(agorot: number): string {
+  return agorot % 100 === 0 ? String(agorot / 100) : (agorot / 100).toFixed(2);
+}
+
+function ToppingRow({ topping }: { topping: AdminToppingDTO }) {
+  const toast = useToast();
+  const updateTopping = useUpdateTopping();
+  const [priceDraft, setPriceDraft] = useState<string | null>(null);
+  const [savedVisible, setSavedVisible] = useState(false);
+  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+    };
+  }, []);
+
+  const flashSaved = () => {
+    setSavedVisible(true);
+    if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+    savedTimerRef.current = setTimeout(() => setSavedVisible(false), 2000);
+  };
+
+  const displayedPrice = priceDraft ?? agorotToShekelInput(topping.extraPriceAgorot);
+
+  const commitPrice = async (nextAgorot: number | null) => {
+    if (nextAgorot === null || nextAgorot > PRICE_MAX_AGOROT) {
+      setPriceDraft(null);
+      return;
+    }
+    if (nextAgorot === topping.extraPriceAgorot) {
+      setPriceDraft(null);
+      return;
+    }
+    try {
+      await updateTopping.mutateAsync({
+        id: topping.id,
+        data: { extraPriceAgorot: nextAgorot },
+      });
+      setPriceDraft(null);
+      flashSaved();
+    } catch (err) {
+      setPriceDraft(null);
+      toast.error(err instanceof ApiError ? err.message : SERVER_ERRORS.INTERNAL.message);
+    }
+  };
+
+  const handleToggleAvailable = async (next: boolean) => {
+    try {
+      await updateTopping.mutateAsync({
+        id: topping.id,
+        data: { isAvailable: next },
+      });
+      flashSaved();
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : SERVER_ERRORS.INTERNAL.message);
+    }
+  };
+
+  const handleStep = (delta: number) => {
+    const current = Money.parseShekelInput(displayedPrice) ?? topping.extraPriceAgorot;
+    const next = Math.max(0, Math.min(PRICE_MAX_AGOROT, current + delta));
+    void commitPrice(next);
+  };
+
+  return (
+    <Card>
+      <div className={styles.toppingRow}>
+        <div className={styles.rowTitleGroup}>
+          <h3 className={styles.rowTitle}>{topping.name}</h3>
+          <Badge tone="neutral">{TOPPING_KIND_LABEL[topping.kind]}</Badge>
+          {savedVisible ? (
+            <span className={styles.savedBadge} role="status">
+              נשמר ✓
+            </span>
+          ) : null}
+        </div>
+
+        <div className={styles.toppingControls}>
+          <Switch
+            checked={topping.isAvailable}
+            disabled={updateTopping.isPending}
+            onChange={(next) => void handleToggleAvailable(next)}
+            label="זמין"
+            data-testid="chkToppingAvailable"
+          />
+
+          <div className={styles.priceStepper}>
+            <button
+              type="button"
+              className={styles.stepperBtn}
+              aria-label="הפחת ₪0.50"
+              disabled={updateTopping.isPending}
+              onClick={() => handleStep(-PRICE_STEP_AGOROT)}
+            >
+              -
+            </button>
+            <input
+              type="text"
+              inputMode="decimal"
+              dir="ltr"
+              aria-label="תוספת מחיר"
+              className={styles.priceInput}
+              value={displayedPrice}
+              disabled={updateTopping.isPending}
+              onChange={(e) => setPriceDraft(e.target.value)}
+              onBlur={() => void commitPrice(Money.parseShekelInput(displayedPrice))}
+              onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  void commitPrice(Money.parseShekelInput(displayedPrice));
+                }
+              }}
+            />
+            <button
+              type="button"
+              className={styles.stepperBtn}
+              aria-label="הוסף ₪0.50"
+              disabled={updateTopping.isPending}
+              onClick={() => handleStep(PRICE_STEP_AGOROT)}
+            >
+              +
+            </button>
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+export function InventoryView() {
+  const productsQuery = useAdminProducts();
+  const [selectedTab, setSelectedTab] = useState<number | 'toppings' | null>(null);
+  const [addModalOpen, setAddModalOpen] = useState(false);
+
+  if (productsQuery.isPending) {
+    return (
+      <div className={styles.stack}>
+        <Skeleton variant="line" />
+        <Skeleton variant="card" count={2} />
+      </div>
+    );
+  }
+
+  if (productsQuery.isError) {
+    return (
+      <ErrorState
+        message={
+          productsQuery.error instanceof ApiError
+            ? productsQuery.error.message
+            : SERVER_ERRORS.INTERNAL.message
+        }
+        onRetry={() => void productsQuery.refetch()}
+      />
+    );
+  }
+
+  const categories = [...productsQuery.data.categories].sort(
+    (a, b) => a.sortOrder - b.sortOrder,
+  );
+  const toppings = [...productsQuery.data.toppings].sort((a, b) => a.sortOrder - b.sortOrder);
+
+  const activeTab: number | 'toppings' =
+    selectedTab !== null ? selectedTab : (categories[0]?.id ?? 'toppings');
+
+  const allProducts = categories.flatMap((c) => c.products);
+  const totalCount = allProducts.length;
+  const outCount = allProducts.filter((p) => p.stockStatus === 'OUT_OF_STOCK').length;
+  const limitedCount = allProducts.filter((p) => p.stockStatus === 'LIMITED').length;
+
+  const activeCategory =
+    typeof activeTab === 'number' ? categories.find((c) => c.id === activeTab) : undefined;
+
+  return (
+    <div className={styles.stack}>
+      <div className={styles.topBar}>
+        <p className={styles.summary} data-testid="txtSummary">
+          סה&quot;כ {totalCount} פריטים · {outCount} אזלו · {limitedCount} בכמות מוגבלת
+        </p>
+        <Button onClick={() => setAddModalOpen(true)} data-testid="btnAddItem">
+          הוספת פריט
+        </Button>
+      </div>
+
+      <div className={styles.tabs} role="tablist" data-testid="gridCategories">
+        {categories.map((cat) => {
+          const isSelected = activeTab === cat.id;
+          return (
+            <button
+              key={cat.id}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              className={[styles.tab, isSelected ? styles.tabActive : ''].filter(Boolean).join(' ')}
+              onClick={() => setSelectedTab(cat.id)}
+            >
+              {cat.name}
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'toppings'}
+          className={[styles.tab, activeTab === 'toppings' ? styles.tabActive : '']
+            .filter(Boolean)
+            .join(' ')}
+          onClick={() => setSelectedTab('toppings')}
+        >
+          תוספות ורטבים
+        </button>
+      </div>
+
+      <div className={styles.list} data-testid="gridItems">
+        {activeTab === 'toppings' ? (
+          toppings.length === 0 ? (
+            <EmptyState title="אין תוספות או רטבים" />
+          ) : (
+            toppings.map((t) => <ToppingRow key={t.id} topping={t} />)
+          )
+        ) : activeCategory ? (
+          activeCategory.products.length === 0 ? (
+            <EmptyState title="אין פריטים בקטגוריה זו" />
+          ) : (
+            activeCategory.products.map((product) => (
+              <InventoryProductRow
+                key={product.id}
+                product={product}
+                category={activeCategory}
+                allCategories={categories}
+                allToppings={toppings}
+              />
+            ))
+          )
+        ) : null}
+      </div>
+
+      {addModalOpen ? (
+        <AddItemModal
+          key={String(activeTab)}
+          open={addModalOpen}
+          onClose={() => setAddModalOpen(false)}
+          categories={categories}
+          initialTab={activeTab}
+        />
+      ) : null}
+    </div>
+  );
+}

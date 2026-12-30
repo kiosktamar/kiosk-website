@@ -1,0 +1,121 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.controlsBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.wakeLockNotice {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-warning);
+  font-weight: 600;
+}
+
+.ordersGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.readyCard {
+  border: 2px solid var(--color-success);
+}
+
+.cardHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.codeAndStudent {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.orderCode {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+}
+
+.studentName {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.timeAndStatus {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.orderTime {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.itemsList {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.itemLine {
+  font-size: 0.95rem;
+}
+
+.itemMain {
+  font-weight: 600;
+}
+
+.itemMeta {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  margin-inline-start: 16px;
+}
+
+.comboChildren {
+  list-style: none;
+  margin: 4px 0 0;
+  padding-inline-start: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.paymentLine {
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.actionsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.primaryAction {
+  flex: 1 1 180px;
+}
