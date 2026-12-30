@@ -1,0 +1,53 @@
+name: Weekly Database Backup
+
+on:
+  schedule:
+    # Every Friday at 01:00 UTC (03:00/04:00 Israel time)
+    - cron: '0 1 * * 5'
+  workflow_dispatch:
+
+env:
+  # Must match or exceed the PostgreSQL major version in Neon Console
+  PG_MAJOR: '17'
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Install PostgreSQL client (PGDG)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl ca-certificates gnupg lsb-release
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc --fail https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y "postgresql-client-${PG_MAJOR}"
+
+      - name: Run pg_dump
+        env:
+          NEON_BACKUP_URL: ${{ secrets.NEON_BACKUP_URL }}
+        run: |
+          if [ -z "$NEON_BACKUP_URL" ]; then
+            echo "ERROR: NEON_BACKUP_URL secret is not set."
+            exit 1
+          fi
+          BACKUP_FILE="kiosk-tamar-$(date +%F).dump"
+          echo "BACKUP_FILE=$BACKUP_FILE" >> "$GITHUB_ENV"
+          pg_dump "$NEON_BACKUP_URL" --format=custom --no-owner --no-privileges --file "$BACKUP_FILE"
+
+      - name: Verify backup archive
+        run: |
+          if ! pg_restore --list "$BACKUP_FILE" | grep -q .; then
+            echo "ERROR: Backup verification failed (empty pg_restore --list)."
+            exit 1
+          fi
+          ls -lh "$BACKUP_FILE"
+
+      - name: Upload backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.BACKUP_FILE }}
+          path: ${{ env.BACKUP_FILE }}
+          retention-days: 90

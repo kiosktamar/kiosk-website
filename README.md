@@ -73,6 +73,36 @@
 
 ---
 
+## ריצה 7: צד התלמיד (Run 07 — Student Frontend)
+
+בריצה זו נבנו מסכי התלמיד המלאים:
+- תפריט אינטראקטיבי עם לשוניות קטגוריה, חלון התאמה אישית לפריטים ועסקיות (`ItemModal`, `ComboModal`), ועגלת קניות מקומית (`lib/client/cart.ts`).
+- דף הזמנה פעילה והיסטוריית הזמנות אחרונות (`/orders`) עם Polling חסכוני והתראה קולית/רטט בהפיכת הזמנה למוכנה.
+- דף פרופיל ואבטחה (`/account`) לעדכון שם והחלפת סיסמה.
+
+---
+
+## ריצה 8: דאשבורד המנהל (Run 08 — Admin Dashboard)
+
+בריצה זו נבנו מסכי הניהול המלאים לצוות הקיוסק:
+- ניהול קיוסק ושעות פתיחה + החלפת סיסמת מנהל (`/admin/manage`) וניהול תלמידים (`/admin/manage/users`).
+- ניהול מלאי, מחירים, תוספות ועסקיות (`/admin/inventory`).
+- לוח הזמנות חיות (`/admin/orders`) עם Polling כל 4 שניות, התראה קולית ו-Screen Wake Lock.
+- דף סטטיסטיקה (`/admin/stats`).
+
+---
+
+## ריצה 9: הקשחה, תפעול והשקה (Run 09 — Hardening, Operations & Launch)
+
+בריצה זו הוכנה המערכת לעלייה לאוויר ולתחזוקה שוטפת:
+- גיבוי שבועי אוטומטי לבסיס הנתונים ב-GitHub Actions (`.github/workflows/backup.yml`) עם אימות `pg_restore` ושמירת Artifact ל-90 יום.
+- עדכוני תלויות אוטומטיים עם Dependabot (`.github/dependabot.yml`).
+- סקריפט CLI מאובטח להחלפת סיסמת מנהל במקרה חירום (`scripts/set-admin-password.ts`, `npm run admin:set-password`).
+- בדיקות אבטחה אוטומטיות לכל נתיבי ה-API (`tests/integration/security/route-guards.test.ts`) ובדיקת מסלול מלא מקצה לקצה (`tests/integration/e2e/full-flow.test.ts`).
+- מדריך מסירה ותפעול מלא ב-[HANDOVER.md](./HANDOVER.md).
+
+---
+
 ## דרישות מערכת (Prerequisites)
 
 - **Node.js**: גרסה 22 LTS ומעלה (`"engines": { "node": ">=22" }`).
@@ -125,6 +155,7 @@
 | `npm run db:deploy`        | החלת מיגרציות קיימות (למשל על סביבת production)      |
 | `npm run db:seed`          | הרצת סקריפט הזנת הנתונים ההתחלתי                     |
 | `npm run db:test:prepare`  | החלת כל המיגרציות על ענף ה-test ב-Neon               |
+| `npm run admin:set-password` | החלפת סיסמת מנהל בטרמינל (למקרה חירום/שכחה)        |
 
 ---
 
