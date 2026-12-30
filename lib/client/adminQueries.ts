@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   AdminProductDTO,
   AdminProductResponse,
@@ -12,7 +12,10 @@ import type {
   CreateProductRequest,
   CreateToppingRequest,
   KioskStatusDTO,
+  MenuDraftResponse,
   OkResponse,
+  SalesReportQuery,
+  SalesReportResponse,
   SetComboComponentsRequest,
   SetProductToppingsRequest,
   StatsResponse,
@@ -49,6 +52,22 @@ export function useAdminStats() {
   return useQuery<StatsResponse>({
     queryKey: queryKeys.adminStats,
     queryFn: () => api.get<StatsResponse>('/api/admin/stats'),
+    refetchInterval: false,
+    refetchOnWindowFocus: false,
+    staleTime: 0,
+  });
+}
+
+export function useSalesReport(query: SalesReportQuery) {
+  return useQuery<SalesReportResponse>({
+    queryKey: queryKeys.adminSalesReport(query),
+    queryFn: () => {
+      const params = new URLSearchParams({ days: String(query.days), sort: query.sort });
+      if (query.categoryId !== undefined) params.set('categoryId', String(query.categoryId));
+      if (query.search) params.set('search', query.search);
+      return api.get<SalesReportResponse>(`/api/admin/stats/sales?${params}`);
+    },
+    placeholderData: keepPreviousData,
     refetchInterval: false,
     refetchOnWindowFocus: false,
     staleTime: 0,
@@ -221,6 +240,34 @@ export function useUpdateTopping() {
         };
       });
     },
+  });
+}
+
+export function useDeleteTopping() {
+  const queryClient = useQueryClient();
+  return useMutation<OkResponse, unknown, number>({
+    mutationFn: (id) => api.delete<OkResponse>(`/api/admin/toppings/${id}`),
+    onSuccess: (_res, id) => {
+      queryClient.setQueryData<AdminProductsResponse>(queryKeys.adminProducts, (old) => {
+        if (!old) return old;
+        return {
+          categories: old.categories.map((cat) => ({
+            ...cat,
+            products: cat.products.map((p) => ({
+              ...p,
+              toppingIds: p.toppingIds.filter((toppingId) => toppingId !== id),
+            })),
+          })),
+          toppings: old.toppings.filter((t) => t.id !== id),
+        };
+      });
+    },
+  });
+}
+
+export function useMenuDraft() {
+  return useMutation<MenuDraftResponse, unknown, string>({
+    mutationFn: (text) => api.post<MenuDraftResponse>('/api/admin/products/draft', { text }),
   });
 }
 

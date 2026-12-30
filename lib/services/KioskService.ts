@@ -1,14 +1,11 @@
 // lib/services/KioskService.ts — kiosk operational status and closing schedule management.
-// Type-only import for Db to enable unit testing without loading lib/db.ts runtime.
 
-import type { Db } from '@/lib/db';
 import { AppError } from '@/lib/errors/AppError';
 import { IsraelTime } from '@/lib/domain/IsraelTime';
 import type { KioskStatusDTO, UpdateKioskRequest } from '@/lib/contracts/api';
+import { BaseService } from './BaseService';
 
-export class KioskService {
-  constructor(private readonly db: Db) {}
-
+export class KioskService extends BaseService {
   /**
    * Pure status calculation:
    * open = is_open && (closes_at === null || closes_at > now)

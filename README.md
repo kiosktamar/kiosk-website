@@ -19,6 +19,8 @@
 5. **שכחת סיסמה של תלמיד:** מאפסים רק פנים אל פנים במסך **ניהול ← ניהול משתמשים** (הסיסמה מתאפסת ל-`123456`).
 
 > מדריך מפורט לצוות הקיוסק: [KIOSK_MANAGER_GUIDE.md](./KIOSK_MANAGER_GUIDE.md)  
+> מיפוי דרישות הבחינה, תרחיש הדגמה ותרשימים: [Bagrut/EXAM_GUIDE.md](./Bagrut/EXAM_GUIDE.md)  
+> מבנה מסד הנתונים בקובץ SQL אחד: [Schema/database.sql](./Schema/database.sql)  
 > מדריך תפעול, גיבויים ושחזור למנהל הטכני: [HANDOVER.md](./HANDOVER.md)
 
 ---
@@ -40,6 +42,7 @@
    cp .env.example .env.test
    ```
    - ב-`.env`: ממלאים `DATABASE_URL` (עם `-pooler`), `DIRECT_URL` (בלי `-pooler`) של ענף `dev` ב-Neon, `JWT_SECRET` (32+ תווים), `ADMIN_PHONE` ו-`ADMIN_PASSWORD` (12+ תווים).
+   - אופציונלי: `ANTHROPIC_API_KEY` מפעיל את המילוי האוטומטי של פריט מטקסט חופשי. בלעדיו שאר המערכת עובדת כרגיל.
    - ב-`.env.test`: ממלאים את מחרוזות ענף `test` ואת `NEON_TEST_BRANCH_HINT`.
 
 3. הכנת בסיס הנתונים והרצת שרת הפיתוח:

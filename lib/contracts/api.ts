@@ -279,6 +279,20 @@ export interface SetComboComponentsRequest {
     choiceCategoryId: number | null;
   }[];
 }
+export interface MenuDraftRequest {
+  text: string; // free text written by the manager
+}
+/** What the AI understood. It only fills the form; the manager reviews and saves it. */
+export interface MenuDraftDTO {
+  name: string;
+  categoryId: number | null; // null when the text does not fit an existing category
+  priceAgorot: number | null; // null when the text has no price
+  productType: ProductType;
+  description: string | null;
+}
+export interface MenuDraftResponse {
+  draft: MenuDraftDTO;
+}
 export interface CreateToppingRequest {
   name: string;
   kind: ToppingKind;
@@ -302,4 +316,26 @@ export interface StatsResponse {
   today: StatsDayDTO; // today's row (zeros and null when no paid orders today)
   topProducts: { productName: string; units: number; revenueAgorot: number }[]; // last 7 days, max 5
   daily: StatsDayDTO[]; // last 14 days, newest first, only days with paid orders
+}
+
+export type SalesReportSort = 'UNITS' | 'REVENUE' | 'NAME';
+export interface SalesReportQuery {
+  days: number;
+  categoryId?: number;
+  search?: string;
+  sort: SalesReportSort;
+}
+export interface SalesReportRowDTO {
+  productId: number;
+  productName: string;
+  categoryName: string;
+  orders: number; // distinct paid orders
+  students: number; // distinct students
+  units: number;
+  revenueAgorot: number;
+}
+export interface SalesReportResponse {
+  rows: SalesReportRowDTO[];
+  totalUnits: number;
+  totalRevenueAgorot: number;
 }

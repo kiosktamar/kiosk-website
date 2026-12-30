@@ -17,6 +17,7 @@ import {
   useUpdateUserActive,
   useUserSearch,
 } from '@/lib/client/adminQueries';
+import { phoneValidator } from '@/lib/client/validators';
 import { SERVER_ERRORS } from '@/lib/contracts/errors';
 import { DEFAULT_RESET_PASSWORD } from '@/lib/contracts/limits';
 import { IsraelTime } from '@/lib/domain/IsraelTime';
@@ -39,7 +40,7 @@ export function UsersView() {
     e.preventDefault();
     const parsed = PhoneNumber.tryParse(phoneInput);
     if (!parsed) {
-      setPhoneError(SERVER_ERRORS.INVALID_PHONE.message);
+      setPhoneError(phoneValidator.validate(phoneInput));
       return;
     }
     setPhoneError(undefined);

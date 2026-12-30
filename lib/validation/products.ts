@@ -7,6 +7,7 @@ import type {
   SetProductToppingsRequest,
   SetComboComponentsRequest,
   CreateToppingRequest,
+  MenuDraftRequest,
   UpdateToppingRequest,
 } from '@/lib/contracts/api';
 import {
@@ -14,6 +15,8 @@ import {
   DESCRIPTION_MAX,
   TOPPING_NAME_MAX,
   SLOT_LABEL_MAX,
+  STOCK_COUNT_MAX,
+  AI_TEXT_MAX,
 } from '@/lib/contracts/limits';
 import { idSchema, agorotSchema } from './common';
 
@@ -43,7 +46,7 @@ export const updateProductSchema = z
       .number()
       .int('כמות מלאי חייבת להיות מספר שלם')
       .min(0, 'כמות מלאי לא יכולה להיות שלילית')
-      .max(100_000, 'כמות מלאי חורגת מהמקסימום')
+      .max(STOCK_COUNT_MAX, 'כמות מלאי חורגת מהמקסימום')
       .optional(),
     acceptsVoucher: z.boolean().optional(),
     isArchived: z.literal(true, { error: 'ארכוב פריט הוא חד-כיווני' }).optional(),
@@ -86,6 +89,14 @@ export const setComboComponentsSchema = z.strictObject({
     .min(1, 'עסקית חייבת להכיל לפחות רכיב אחד')
     .max(5, 'עסקית יכולה להכיל עד 5 רכיבים'),
 }) satisfies z.ZodType<SetComboComponentsRequest>;
+
+export const menuDraftSchema = z.strictObject({
+  text: z
+    .string()
+    .trim()
+    .min(1, 'יש לכתוב תיאור של הפריט')
+    .max(AI_TEXT_MAX, `הטקסט יכול להכיל עד ${AI_TEXT_MAX} תווים`),
+}) satisfies z.ZodType<MenuDraftRequest>;
 
 export const createToppingSchema = z.strictObject({
   name: z

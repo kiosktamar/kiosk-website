@@ -24,6 +24,7 @@ import type {
   AdminToppingDTO,
   StockStatus,
 } from '@/lib/contracts/api';
+import { priceValidator, stockCountValidator } from '@/lib/client/validators';
 import { SERVER_ERRORS } from '@/lib/contracts/errors';
 import { STOCK_LABEL } from '@/lib/contracts/labels';
 import {
@@ -97,11 +98,17 @@ export function InventoryProductRow({
 
   const displayedPrice = priceDraft ?? agorotToShekelInput(product.priceAgorot);
 
-  const commitPrice = async (nextAgorot: number | null) => {
-    if (nextAgorot === null || nextAgorot > PRICE_MAX_AGOROT) {
+  const commitPriceInput = () => {
+    const error = priceValidator.validate(displayedPrice);
+    if (error) {
+      toast.error(error);
       setPriceDraft(null);
       return;
     }
+    void commitPrice(Money.parseShekelInput(displayedPrice)!);
+  };
+
+  const commitPrice = async (nextAgorot: number) => {
     if (nextAgorot === product.priceAgorot) {
       setPriceDraft(null);
       return;
@@ -157,9 +164,10 @@ export function InventoryProductRow({
     qtyDraft ?? (product.stockCount !== null ? String(product.stockCount) : '');
 
   const commitLimitedQty = async (rawValue: string, isInitial: boolean) => {
-    const trimmed = rawValue.trim();
-    const parsed = trimmed === '' ? NaN : Number(trimmed);
-    if (!Number.isInteger(parsed) || parsed < 0) {
+    const error = stockCountValidator.validate(rawValue);
+    const parsed = Number(rawValue);
+    if (error) {
+      toast.error(error);
       if (!isInitial) setQtyDraft(null);
       return;
     }
@@ -362,11 +370,11 @@ export function InventoryProductRow({
               value={displayedPrice}
               disabled={isBusy}
               onChange={(e) => setPriceDraft(e.target.value)}
-              onBlur={() => void commitPrice(Money.parseShekelInput(displayedPrice))}
+              onBlur={commitPriceInput}
               onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
-                  void commitPrice(Money.parseShekelInput(displayedPrice));
+                  commitPriceInput();
                 }
               }}
               data-testid="inputPrice"

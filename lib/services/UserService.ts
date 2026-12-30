@@ -1,22 +1,14 @@
 import 'server-only';
-import type { Db } from '@/lib/db';
-import type { Role, UserDTO, AdminUserDTO } from '@/lib/contracts/api';
+import type { UserDTO, AdminUserDTO } from '@/lib/contracts/api';
 import { AppError } from '@/lib/errors/AppError';
 import { DEFAULT_RESET_PASSWORD } from '@/lib/contracts/limits';
 import { hashPassword } from '@/lib/auth/password';
-import type { AuthService } from './AuthService';
+import { AccountService } from './AccountService';
 
-export class UserService {
-  constructor(private readonly db: Db) {}
-
+export class UserService extends AccountService {
   async getMe(userId: number): Promise<UserDTO> {
     const user = await this.db.users.findUniqueOrThrow({ where: { user_id: userId } });
-    return {
-      id: user.user_id,
-      phone: user.phone,
-      fullName: user.full_name,
-      role: user.role as Role,
-    };
+    return this.toUserDTO(user);
   }
 
   async updateName(userId: number, fullName: string): Promise<UserDTO> {
@@ -24,12 +16,7 @@ export class UserService {
       where: { user_id: userId },
       data: { full_name: fullName },
     });
-    return {
-      id: user.user_id,
-      phone: user.phone,
-      fullName: user.full_name,
-      role: user.role as Role,
-    };
+    return this.toUserDTO(user);
   }
 
   async findStudentByPhone(phone: string): Promise<AdminUserDTO> {
@@ -104,6 +91,3 @@ export class UserService {
     };
   }
 }
-
-// Satisfy the unused import for AuthService (it's referenced in index.ts)
-export type { AuthService };

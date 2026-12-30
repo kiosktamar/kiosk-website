@@ -3,12 +3,18 @@
 import { useState, type FormEvent } from 'react';
 import { Button, Dialog, SegmentedControl, TextField, useToast } from '@/components/ui';
 import { ApiError } from '@/lib/client/api';
-import { useCreateProduct, useCreateTopping } from '@/lib/client/adminQueries';
+import { useCreateProduct, useCreateTopping, useMenuDraft } from '@/lib/client/adminQueries';
+import {
+  aiTextValidator,
+  priceValidator,
+  productNameValidator,
+  toppingNameValidator,
+} from '@/lib/client/validators';
 import type { AdminCategoryDTO, ProductType, ToppingKind } from '@/lib/contracts/api';
 import { SERVER_ERRORS } from '@/lib/contracts/errors';
 import {
+  AI_TEXT_MAX,
   DESCRIPTION_MAX,
-  PRICE_MAX_AGOROT,
   PRODUCT_NAME_MAX,
   TOPPING_NAME_MAX,
 } from '@/lib/contracts/limits';
@@ -34,6 +40,7 @@ export function AddItemModal({ open, onClose, categories, initialTab }: AddItemM
   const toast = useToast();
   const createProduct = useCreateProduct();
   const createTopping = useCreateTopping();
+  const menuDraft = useMenuDraft();
 
   const isToppingsMode = initialTab === 'toppings';
   const defaultCategoryId =
@@ -48,6 +55,8 @@ export function AddItemModal({ open, onClose, categories, initialTab }: AddItemM
   const [priceStr, setPriceStr] = useState(isToppingsMode ? '0' : '');
   const [description, setDescription] = useState('');
 
+  const [aiText, setAiText] = useState('');
+  const [aiError, setAiError] = useState<string | undefined>();
   const [nameError, setNameError] = useState<string | undefined>();
   const [priceError, setPriceError] = useState<string | undefined>();
 
@@ -56,22 +65,37 @@ export function AddItemModal({ open, onClose, categories, initialTab }: AddItemM
     setProductType(getDefaultProductType(categories, nextCategoryId));
   };
 
+  const handleAiFill = async () => {
+    const error = aiTextValidator.validate(aiText);
+    setAiError(error);
+    if (error) return;
+
+    try {
+      const { draft } = await menuDraft.mutateAsync(aiText.trim());
+      setName(draft.name);
+      setPriceStr(draft.priceAgorot === null ? '' : String(draft.priceAgorot / 100));
+      setDescription(draft.description ?? '');
+      if (draft.categoryId !== null) setCategoryId(draft.categoryId);
+      setProductType(draft.productType);
+      setNameError(undefined);
+      setPriceError(draft.priceAgorot === null ? 'לא נמצא מחיר בטקסט. יש להזין מחיר' : undefined);
+      toast.success('הטופס מולא. יש לבדוק את הפרטים לפני ההוספה');
+    } catch (err) {
+      setAiError(err instanceof ApiError ? err.message : SERVER_ERRORS.INTERNAL.message);
+    }
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setNameError(undefined);
-    setPriceError(undefined);
+    const nameValidator = isToppingsMode ? toppingNameValidator : productNameValidator;
+    const nextNameError = nameValidator.validate(name);
+    const nextPriceError = priceValidator.validate(priceStr);
+    setNameError(nextNameError);
+    setPriceError(nextPriceError);
+    if (nextNameError || nextPriceError) return;
 
     const trimmedName = name.trim();
-    if (!trimmedName) {
-      setNameError('יש להזין שם');
-      return;
-    }
-
-    const priceAgorot = Money.parseShekelInput(priceStr);
-    if (priceAgorot === null || priceAgorot > PRICE_MAX_AGOROT) {
-      setPriceError('יש להזין מחיר תקין בשקלים');
-      return;
-    }
+    const priceAgorot = Money.parseShekelInput(priceStr)!;
 
     try {
       if (isToppingsMode) {
@@ -129,6 +153,34 @@ export function AddItemModal({ open, onClose, categories, initialTab }: AddItemM
           </div>
         ) : (
           <>
+            <TextField
+              label="מילוי אוטומטי מטקסט חופשי (AI)"
+              placeholder="למשל: טוסט גבינה עם זיתים ב-15 שקל"
+              hint="הטקסט נשלח לשירות AI חיצוני. אין לכתוב בו פרטים אישיים"
+              value={aiText}
+              maxLength={AI_TEXT_MAX}
+              onChange={(e) => {
+                setAiText(e.target.value);
+                setAiError(undefined);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  if (!menuDraft.isPending) void handleAiFill();
+                }
+              }}
+              error={aiError}
+              data-testid="txtAiDraft"
+            />
+            <Button
+              variant="secondary"
+              loading={menuDraft.isPending}
+              onClick={() => void handleAiFill()}
+              data-testid="btnAiFill"
+            >
+              מילוי הטופס
+            </Button>
+
             <div>
               <label htmlFor="add-item-category" className={styles.fieldLabel}>
                 קטגוריה
@@ -197,7 +249,7 @@ export function AddItemModal({ open, onClose, categories, initialTab }: AddItemM
           <Button variant="secondary" onClick={onClose} disabled={isPending}>
             ביטול
           </Button>
-          <Button type="submit" loading={isPending}>
+          <Button type="submit" loading={isPending} disabled={menuDraft.isPending}>
             הוספה
           </Button>
         </div>

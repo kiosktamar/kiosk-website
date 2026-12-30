@@ -1,8 +1,8 @@
 // lib/services/InventoryService.ts — product, combo, topping and student menu management.
 
-import type { Db } from '@/lib/db';
 import { Prisma } from '@/lib/db';
 import { AppError } from '@/lib/errors/AppError';
+import { BaseService } from './BaseService';
 import {
   isSingleAvailable,
   isComboAvailable,
@@ -28,9 +28,7 @@ import type {
   UpdateToppingRequest,
 } from '@/lib/contracts/api';
 
-export class InventoryService {
-  constructor(private readonly db: Db) {}
-
+export class InventoryService extends BaseService {
   /**
    * Fetches full student menu with computed availability.
    * Runs in fixed number of Prisma queries without N+1.
@@ -323,7 +321,7 @@ export class InventoryService {
       if (err instanceof AppError) {
         throw err;
       }
-      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+      if (this.isUniqueViolation(err)) {
         throw new AppError('DUPLICATE_NAME');
       }
       throw err;
@@ -557,7 +555,7 @@ export class InventoryService {
 
       return this.toAdminToppingDTO(created);
     } catch (err) {
-      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+      if (this.isUniqueViolation(err)) {
         throw new AppError('DUPLICATE_NAME');
       }
       throw err;
@@ -589,8 +587,37 @@ export class InventoryService {
 
       return this.toAdminToppingDTO(updated);
     } catch (err) {
-      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+      if (this.isUniqueViolation(err)) {
         throw new AppError('DUPLICATE_NAME');
+      }
+      throw err;
+    }
+  }
+
+  /**
+   * Permanently deletes a topping together with its product assignments (ON DELETE CASCADE).
+   * A topping that appears in an order is part of the order history and cannot be deleted.
+   */
+  async deleteTopping(id: number): Promise<void> {
+    try {
+      await this.db.$transaction(async (tx) => {
+        const usedInOrder = await tx.orderItemToppings.findFirst({
+          where: { topping_id: id },
+          select: { topping_id: true },
+        });
+        if (usedInOrder) {
+          throw new AppError('TOPPING_IN_USE');
+        }
+
+        const deleted = await tx.toppings.deleteMany({ where: { topping_id: id } });
+        if (deleted.count === 0) {
+          throw new AppError('NOT_FOUND');
+        }
+      });
+    } catch (err) {
+      // An order that used the topping was created between the check and the delete
+      if (this.isForeignKeyViolation(err)) {
+        throw new AppError('TOPPING_IN_USE');
       }
       throw err;
     }

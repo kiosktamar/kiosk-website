@@ -23,6 +23,7 @@
     "admin:set-password": "tsx scripts/set-admin-password.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
     "@prisma/adapter-neon": "7.10.1",
     "@prisma/client": "7.10.1",
     "@tanstack/react-query": "5.67.2",

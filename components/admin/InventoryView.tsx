@@ -5,6 +5,7 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   EmptyState,
   ErrorState,
   Skeleton,
@@ -12,7 +13,8 @@ import {
   useToast,
 } from '@/components/ui';
 import { ApiError } from '@/lib/client/api';
-import { useAdminProducts, useUpdateTopping } from '@/lib/client/adminQueries';
+import { useAdminProducts, useDeleteTopping, useUpdateTopping } from '@/lib/client/adminQueries';
+import { priceValidator } from '@/lib/client/validators';
 import type { AdminToppingDTO } from '@/lib/contracts/api';
 import { SERVER_ERRORS } from '@/lib/contracts/errors';
 import { TOPPING_KIND_LABEL } from '@/lib/contracts/labels';
@@ -29,6 +31,8 @@ function agorotToShekelInput(agorot: number): string {
 function ToppingRow({ topping }: { topping: AdminToppingDTO }) {
   const toast = useToast();
   const updateTopping = useUpdateTopping();
+  const deleteTopping = useDeleteTopping();
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [priceDraft, setPriceDraft] = useState<string | null>(null);
   const [savedVisible, setSavedVisible] = useState(false);
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -47,11 +51,17 @@ function ToppingRow({ topping }: { topping: AdminToppingDTO }) {
 
   const displayedPrice = priceDraft ?? agorotToShekelInput(topping.extraPriceAgorot);
 
-  const commitPrice = async (nextAgorot: number | null) => {
-    if (nextAgorot === null || nextAgorot > PRICE_MAX_AGOROT) {
+  const commitPriceInput = () => {
+    const error = priceValidator.validate(displayedPrice);
+    if (error) {
+      toast.error(error);
       setPriceDraft(null);
       return;
     }
+    void commitPrice(Money.parseShekelInput(displayedPrice)!);
+  };
+
+  const commitPrice = async (nextAgorot: number) => {
     if (nextAgorot === topping.extraPriceAgorot) {
       setPriceDraft(null);
       return;
@@ -77,6 +87,16 @@ function ToppingRow({ topping }: { topping: AdminToppingDTO }) {
       });
       flashSaved();
     } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : SERVER_ERRORS.INTERNAL.message);
+    }
+  };
+
+  const handleDelete = async () => {
+    try {
+      await deleteTopping.mutateAsync(topping.id);
+      toast.success('התוספת נמחקה');
+    } catch (err) {
+      setDeleteOpen(false);
       toast.error(err instanceof ApiError ? err.message : SERVER_ERRORS.INTERNAL.message);
     }
   };
@@ -128,11 +148,11 @@ function ToppingRow({ topping }: { topping: AdminToppingDTO }) {
               value={displayedPrice}
               disabled={updateTopping.isPending}
               onChange={(e) => setPriceDraft(e.target.value)}
-              onBlur={() => void commitPrice(Money.parseShekelInput(displayedPrice))}
+              onBlur={commitPriceInput}
               onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
-                  void commitPrice(Money.parseShekelInput(displayedPrice));
+                  commitPriceInput();
                 }
               }}
             />
@@ -146,8 +166,23 @@ function ToppingRow({ topping }: { topping: AdminToppingDTO }) {
               +
             </button>
           </div>
+
+          <Button variant="danger" onClick={() => setDeleteOpen(true)} data-testid="btnDeleteTopping">
+            מחיקה
+          </Button>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        title="מחיקת תוספת"
+        message={`למחוק לצמיתות את "${topping.name}"? היא תוסר מכל המוצרים.`}
+        confirmLabel="מחיקה"
+        danger
+        loading={deleteTopping.isPending}
+        onConfirm={handleDelete}
+      />
     </Card>
   );
 }

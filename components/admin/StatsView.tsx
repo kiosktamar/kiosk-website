@@ -5,6 +5,7 @@ import { ApiError } from '@/lib/client/api';
 import { useAdminStats } from '@/lib/client/adminQueries';
 import { SERVER_ERRORS } from '@/lib/contracts/errors';
 import { Money } from '@/lib/domain/Money';
+import { SalesReport } from './SalesReport';
 import styles from './StatsView.module.css';
 
 function formatDayMonth(isoDate: string): string {
@@ -49,6 +50,7 @@ export function StatsView() {
       <div className={styles.stack}>
         <p className={styles.note}>הנתונים כוללים הזמנות ששולמו בלבד</p>
         <EmptyState title="אין עדיין הזמנות ששולמו" />
+        <SalesReport />
       </div>
     );
   }
@@ -137,6 +139,8 @@ export function StatsView() {
           </div>
         )}
       </Card>
+
+      <SalesReport />
     </div>
   );
 }

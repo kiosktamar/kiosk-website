@@ -1,9 +1,16 @@
 // lib/services/StatsService.ts — order statistics and top products queries.
 
-import type { Db } from '@/lib/db';
-import type { StatsDayDTO, StatsResponse } from '@/lib/contracts/api';
+import { Prisma } from '@/lib/db';
+import type {
+  SalesReportQuery,
+  SalesReportResponse,
+  SalesReportSort,
+  StatsDayDTO,
+  StatsResponse,
+} from '@/lib/contracts/api';
 import { STATS_DAILY_DAYS, STATS_TOP_DAYS } from '@/lib/contracts/limits';
 import { IsraelTime } from '@/lib/domain/IsraelTime';
+import { BaseService } from './BaseService';
 
 type DailyRow = {
   day: string;
@@ -19,8 +26,66 @@ type TopProductRow = {
   revenue_agorot: number;
 };
 
-export class StatsService {
-  constructor(private readonly db: Db) {}
+type SalesReportRow = {
+  product_id: number;
+  product_name: string;
+  category_name: string;
+  orders: number;
+  students: number;
+  units: number;
+  revenue_agorot: number;
+};
+
+// ORDER BY cannot be a query parameter, so the client's choice only selects one of these constants.
+const SALES_REPORT_ORDER: Record<SalesReportSort, Prisma.Sql> = {
+  UNITS: Prisma.sql`units DESC, s.product_name ASC`,
+  REVENUE: Prisma.sql`revenue_agorot DESC, s.product_name ASC`,
+  NAME: Prisma.sql`s.product_name ASC`,
+};
+
+export class StatsService extends BaseService {
+  /**
+   * Sales per product, filtered and sorted by the manager's choice.
+   * The "SalesLines" view joins Orders, OrderItems, Products and Categories.
+   */
+  async getSalesReport(query: SalesReportQuery, now: Date = new Date()): Promise<SalesReportResponse> {
+    const since = new Date(now.getTime() - query.days * 24 * 60 * 60 * 1000);
+    const byCategory =
+      query.categoryId === undefined ? Prisma.empty : Prisma.sql`AND s.category_id = ${query.categoryId}`;
+    const byName = query.search
+      ? Prisma.sql`AND s.product_name ILIKE ${`%${query.search.replace(/[\\%_]/g, '\\$&')}%`}`
+      : Prisma.empty;
+
+    const rows = await this.db.$queryRaw<SalesReportRow[]>`
+      SELECT s.product_id,
+             s.product_name,
+             s.category_name,
+             COUNT(DISTINCT s.order_id)::int AS orders,
+             COUNT(DISTINCT s.user_id)::int  AS students,
+             SUM(s.quantity)::int            AS units,
+             SUM(s.line_total_agorot)::int   AS revenue_agorot
+      FROM "SalesLines" s
+      WHERE s.created_at >= ${since}
+        ${byCategory}
+        ${byName}
+      GROUP BY s.product_id, s.product_name, s.category_name
+      ORDER BY ${SALES_REPORT_ORDER[query.sort]}
+    `;
+
+    return {
+      rows: rows.map((r) => ({
+        productId: r.product_id,
+        productName: r.product_name,
+        categoryName: r.category_name,
+        orders: r.orders,
+        students: r.students,
+        units: r.units,
+        revenueAgorot: r.revenue_agorot,
+      })),
+      totalUnits: rows.reduce((sum, r) => sum + r.units, 0),
+      totalRevenueAgorot: rows.reduce((sum, r) => sum + r.revenue_agorot, 0),
+    };
+  }
 
   async getStats(now: Date = new Date()): Promise<StatsResponse> {
     const dayMs = 24 * 60 * 60 * 1000;

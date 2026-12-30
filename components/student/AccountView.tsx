@@ -7,8 +7,13 @@ import { Button, Card, PageHeader, PasswordField, TextField, useToast } from '@/
 import { ApiError } from '@/lib/client/api';
 import { useSessionUser } from '@/lib/client/session';
 import { useChangePassword, useUpdateName } from '@/lib/client/studentQueries';
+import {
+  currentPasswordValidator,
+  fullNameValidator,
+  studentPasswordValidator,
+  validatePasswordConfirm,
+} from '@/lib/client/validators';
 import { SERVER_ERRORS } from '@/lib/contracts/errors';
-import { NAME_MAX, NAME_MIN, PASSWORD_MAX, PASSWORD_MIN } from '@/lib/contracts/limits';
 import { PhoneNumber } from '@/lib/domain/PhoneNumber';
 import styles from './AccountView.module.css';
 
@@ -35,11 +40,9 @@ export function AccountView() {
   const handleSaveName = async (e: FormEvent) => {
     e.preventDefault();
     const trimmed = fullName.trim();
-    if (trimmed.length < NAME_MIN || trimmed.length > NAME_MAX) {
-      setNameError(`יש להזין שם באורך ${NAME_MIN} עד ${NAME_MAX} תווים`);
-      return;
-    }
-    setNameError(undefined);
+    const error = fullNameValidator.validate(fullName);
+    setNameError(error);
+    if (error) return;
 
     try {
       await updateName.mutateAsync({ fullName: trimmed });
@@ -56,18 +59,13 @@ export function AccountView() {
 
   const handleChangePassword = async (e: FormEvent) => {
     e.preventDefault();
-    setCurrentPasswordError(undefined);
-    setNewPasswordError(undefined);
-    setConfirmPasswordError(undefined);
-
-    if (newPassword.length < PASSWORD_MIN || newPassword.length > PASSWORD_MAX) {
-      setNewPasswordError(`הסיסמה חייבת להיות באורך ${PASSWORD_MIN} עד ${PASSWORD_MAX} תווים`);
-      return;
-    }
-    if (newPassword !== newPasswordConfirm) {
-      setConfirmPasswordError('הסיסמאות אינן תואמות');
-      return;
-    }
+    const currentError = currentPasswordValidator.validate(currentPassword);
+    const newError = studentPasswordValidator.validate(newPassword);
+    const confirmError = validatePasswordConfirm(newPassword, newPasswordConfirm);
+    setCurrentPasswordError(currentError);
+    setNewPasswordError(newError);
+    setConfirmPasswordError(confirmError);
+    if (currentError || newError || confirmError) return;
 
     try {
       await changePassword.mutateAsync({

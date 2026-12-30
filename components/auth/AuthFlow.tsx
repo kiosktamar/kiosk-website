@@ -14,9 +14,15 @@ import {
 import { ApiError, api } from '@/lib/client/api';
 import { FLASH_STORAGE_KEY } from '@/lib/client/queryClient';
 import { readJson, remove } from '@/lib/client/storage';
+import {
+  fullNameValidator,
+  phoneValidator,
+  studentPasswordValidator,
+  validatePasswordConfirm,
+} from '@/lib/client/validators';
 import type { AuthResponse, CheckPhoneResponse, Role } from '@/lib/contracts/api';
 import { SERVER_ERRORS } from '@/lib/contracts/errors';
-import { NAME_MAX, NAME_MIN, PASSWORD_MAX, PASSWORD_MIN } from '@/lib/contracts/limits';
+import { PASSWORD_MIN } from '@/lib/contracts/limits';
 import { PhoneNumber } from '@/lib/domain/PhoneNumber';
 import styles from './AuthFlow.module.css';
 
@@ -88,7 +94,7 @@ export function AuthFlow() {
     e.preventDefault();
     const parsed = PhoneNumber.tryParse(phoneInput);
     if (!parsed) {
-      setIdentifyError(SERVER_ERRORS.INVALID_PHONE.message);
+      setIdentifyError(phoneValidator.validate(phoneInput));
       return;
     }
 
@@ -151,19 +157,13 @@ export function AuthFlow() {
       fullName?: string;
       password?: string;
       passwordConfirm?: string;
-    } = {};
+    } = {
+      fullName: fullNameValidator.validate(fullName),
+      password: studentPasswordValidator.validate(regPassword),
+      passwordConfirm: validatePasswordConfirm(regPassword, regPasswordConfirm),
+    };
 
-    if (trimmedName.length < NAME_MIN || trimmedName.length > NAME_MAX) {
-      fieldErrors.fullName = `שם מלא חייב להכיל ${NAME_MIN} עד ${NAME_MAX} תווים`;
-    }
-    if (regPassword.length < PASSWORD_MIN || regPassword.length > PASSWORD_MAX) {
-      fieldErrors.password = `הסיסמה חייבת להכיל לפחות ${PASSWORD_MIN} תווים`;
-    }
-    if (regPasswordConfirm !== regPassword) {
-      fieldErrors.passwordConfirm = SERVER_ERRORS.PASSWORD_MISMATCH.message;
-    }
-
-    if (Object.keys(fieldErrors).length > 0) {
+    if (Object.values(fieldErrors).some(Boolean)) {
       setRegFieldErrors(fieldErrors);
       setRegGeneralError(undefined);
       setRegPhoneConflict(false);

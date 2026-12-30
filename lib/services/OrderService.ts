@@ -22,6 +22,7 @@ import { OrderPricing, type PricingLineInput } from '@/lib/domain/OrderPricing';
 import { OrderStatusMachine } from '@/lib/domain/OrderStatusMachine';
 import { AppError } from '@/lib/errors/AppError';
 import { Errors } from '@/lib/errors/errors';
+import { BaseService } from './BaseService';
 import type { KioskService } from './KioskService';
 import { allowedToppingKinds, isSingleAvailable } from './availability';
 
@@ -155,15 +156,16 @@ export function isOrderCodeConflict(err: unknown): boolean {
   return typeof err.message === 'string' && err.message.includes('order_code');
 }
 
-export class OrderService {
+export class OrderService extends BaseService {
   private readonly generateCode: () => string;
   private readonly beforeTransaction?: () => Promise<void>;
 
   constructor(
-    private readonly db: Db,
+    db: Db,
     private readonly kiosk: KioskService,
     opts?: OrderServiceOptions,
   ) {
+    super(db);
     this.generateCode = opts?.generateCode ?? (() => OrderCode.generate());
     this.beforeTransaction = opts?.beforeTransaction;
   }

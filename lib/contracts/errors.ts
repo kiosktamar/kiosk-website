@@ -27,9 +27,15 @@ export const SERVER_ERRORS = {
   TOO_MANY_OPEN_ORDERS: { status: 409, message: 'יש לך כבר יותר מדי הזמנות פתוחות' },
   ORDER_ALREADY_UPDATED: { status: 409, message: 'ההזמנה כבר עודכנה במכשיר אחר' },
   DUPLICATE_NAME: { status: 409, message: 'כבר קיים פריט בשם הזה' },
+  TOPPING_IN_USE: {
+    status: 409,
+    message: 'התוספת מופיעה בהזמנות קיימות ולא ניתן למחוק אותה. אפשר לסמן אותה כלא זמינה',
+  },
   ACCOUNT_LOCKED: { status: 423, message: 'יותר מדי ניסיונות. החשבון ננעל' },
+  AI_NO_MENU_ITEM: { status: 422, message: 'לא זוהה פריט תפריט בטקסט. נסה לכתוב שם ומחיר' },
   RATE_LIMITED: { status: 429, message: 'יותר מדי בקשות. נסה שוב בעוד דקה' },
   INTERNAL: { status: 500, message: 'משהו השתבש. נסה שוב' },
+  AI_UNAVAILABLE: { status: 503, message: 'המילוי האוטומטי אינו זמין כרגע. אפשר למלא את הטופס ידנית' },
   SERVICE_UNAVAILABLE: { status: 503, message: 'השירות אינו זמין כרגע' },
 } as const;
 

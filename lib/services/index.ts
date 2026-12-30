@@ -6,6 +6,7 @@ import { KioskService } from './KioskService';
 import { InventoryService } from './InventoryService';
 import { OrderService } from './OrderService';
 import { StatsService } from './StatsService';
+import { MenuDraftService } from './MenuDraftService';
 
 const kioskService = new KioskService(prisma);
 
@@ -16,4 +17,5 @@ export const services = {
   inventory: new InventoryService(prisma),
   orders: new OrderService(prisma, kioskService),
   stats: new StatsService(prisma),
+  menuDrafts: new MenuDraftService(prisma),
 };

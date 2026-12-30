@@ -18,7 +18,9 @@ const ROUTE_GUARD_TABLE: Record<string, GuardTier> = {
   '/api/admin/products/[id]': 'ADMIN',
   '/api/admin/products/[id]/combo': 'ADMIN',
   '/api/admin/products/[id]/toppings': 'ADMIN',
+  '/api/admin/products/draft': 'ADMIN',
   '/api/admin/stats': 'ADMIN',
+  '/api/admin/stats/sales': 'ADMIN',
   '/api/admin/toppings': 'ADMIN',
   '/api/admin/toppings/[id]': 'ADMIN',
   '/api/admin/users': 'ADMIN',
@@ -42,7 +44,7 @@ const ROUTE_GUARD_TABLE: Record<string, GuardTier> = {
 };
 
 const HTTP_METHODS: HttpMethod[] = ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'];
-const MUTATING_METHODS = new Set<HttpMethod>(['POST', 'PATCH', 'PUT']);
+const MUTATING_METHODS = new Set<HttpMethod>(['POST', 'PATCH', 'PUT', 'DELETE']);
 
 function collectRouteFiles(dir: string): string[] {
   const entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -182,7 +184,7 @@ describe('API route guards & CSRF Origin checks', () => {
           );
         }
 
-        // 3. Missing Origin header check on POST / PATCH / PUT
+        // 3. Missing Origin header check on POST / PATCH / PUT / DELETE
         if (isMutating) {
           const cookieForOriginCheck =
             tier === 'ADMIN' ? adminToken : tier === 'PUBLIC' ? undefined : studentToken;

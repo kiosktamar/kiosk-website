@@ -1,6 +1,4 @@
 import 'server-only';
-import type { Db } from '@/lib/db';
-import { Prisma } from '@/lib/db';
 import type { Role, UserDTO } from '@/lib/contracts/api';
 import { AppError } from '@/lib/errors/AppError';
 import { Errors } from '@/lib/errors/errors';
@@ -12,6 +10,7 @@ import {
 } from '@/lib/contracts/limits';
 import { hashPassword, verifyPassword } from '@/lib/auth/password';
 import type { SessionPayload } from '@/lib/auth/session';
+import { AccountService } from './AccountService';
 
 export interface AuthResult {
   user: UserDTO;
@@ -19,9 +18,7 @@ export interface AuthResult {
   session: SessionPayload;
 }
 
-export class AuthService {
-  constructor(private readonly db: Db) {}
-
+export class AuthService extends AccountService {
   async checkPhone(phone: string): Promise<{ exists: boolean }> {
     const user = await this.db.users.findUnique({ where: { phone } });
     return { exists: user !== null };
@@ -54,7 +51,7 @@ export class AuthService {
         },
       };
     } catch (err) {
-      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+      if (this.isUniqueViolation(err)) {
         throw new AppError('PHONE_ALREADY_REGISTERED');
       }
       throw err;
@@ -161,20 +158,6 @@ export class AuthService {
       userId: updated.user_id,
       role: updated.role as Role,
       tokenVersion: updated.token_version,
-    };
-  }
-
-  toUserDTO(user: {
-    user_id: number;
-    phone: string;
-    full_name: string;
-    role: string;
-  }): UserDTO {
-    return {
-      id: user.user_id,
-      phone: user.phone,
-      fullName: user.full_name,
-      role: user.role as Role,
     };
   }
 }

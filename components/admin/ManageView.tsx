@@ -17,6 +17,11 @@ import {
 import { ApiError } from '@/lib/client/api';
 import { useChangeAdminPassword, useUpdateKiosk } from '@/lib/client/adminQueries';
 import { useKioskStatus } from '@/lib/client/hooks';
+import {
+  adminPasswordValidator,
+  currentPasswordValidator,
+  validatePasswordConfirm,
+} from '@/lib/client/validators';
 import { SERVER_ERRORS } from '@/lib/contracts/errors';
 import { ADMIN_PASSWORD_MIN, PASSWORD_MAX } from '@/lib/contracts/limits';
 import { IsraelTime } from '@/lib/domain/IsraelTime';
@@ -40,22 +45,13 @@ function ChangeAdminPasswordDialog({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setCurrentError(undefined);
-    setNewError(undefined);
-    setConfirmError(undefined);
-
-    if (!currentPassword) {
-      setCurrentError('יש להזין סיסמה נוכחית');
-      return;
-    }
-    if (newPassword.length < ADMIN_PASSWORD_MIN) {
-      setNewError(`הסיסמה החדשה חייבת להכיל לפחות ${ADMIN_PASSWORD_MIN} תווים`);
-      return;
-    }
-    if (newPassword !== newPasswordConfirm) {
-      setConfirmError(SERVER_ERRORS.PASSWORD_MISMATCH.message);
-      return;
-    }
+    const currentFieldError = currentPasswordValidator.validate(currentPassword);
+    const newFieldError = adminPasswordValidator.validate(newPassword);
+    const confirmFieldError = validatePasswordConfirm(newPassword, newPasswordConfirm);
+    setCurrentError(currentFieldError);
+    setNewError(newFieldError);
+    setConfirmError(confirmFieldError);
+    if (currentFieldError || newFieldError || confirmFieldError) return;
 
     try {
       await mutation.mutateAsync({
