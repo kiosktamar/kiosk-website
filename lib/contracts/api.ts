@@ -235,12 +235,14 @@ export interface AdminProductDTO {
   toppingIds: number[]; // SINGLE: associated toppings and sauces; COMBO: []
   comboComponents: AdminComboComponentDTO[]; // COMBO: sorted; SINGLE: []
 }
-export interface AdminCategoryDTO {
+export interface AdminCategoryInfoDTO {
   id: number;
   name: string;
   sortOrder: number;
   allowsToppings: boolean;
   allowsSauces: boolean;
+}
+export interface AdminCategoryDTO extends AdminCategoryInfoDTO {
   products: AdminProductDTO[]; // non-archived only
 }
 export interface AdminProductsResponse {
@@ -253,6 +255,21 @@ export interface AdminProductResponse {
 export interface AdminToppingResponse {
   topping: AdminToppingDTO;
 }
+export interface AdminCategoryResponse {
+  category: AdminCategoryInfoDTO;
+}
+
+export interface CreateCategoryRequest {
+  name: string;
+  allowsToppings: boolean;
+  allowsSauces: boolean;
+}
+export interface UpdateCategoryRequest {
+  // at least one field
+  name?: string;
+  allowsToppings?: boolean;
+  allowsSauces?: boolean;
+}
 
 export interface CreateProductRequest {
   categoryId: number;
@@ -263,11 +280,12 @@ export interface CreateProductRequest {
 }
 export interface UpdateProductRequest {
   // at least one field
+  name?: string;
+  description?: string | null;
   priceAgorot?: number;
   stockStatus?: StockStatus;
   stockCount?: number; // required when stockStatus becomes LIMITED
   acceptsVoucher?: boolean;
-  isArchived?: true; // archiving is one-way; false is rejected
 }
 export interface SetProductToppingsRequest {
   toppingIds: number[];

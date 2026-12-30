@@ -59,6 +59,7 @@ export class MenuDraftService extends BaseService {
 
   async createDraft(text: string): Promise<MenuDraftDTO> {
     const rows = await this.db.categories.findMany({
+      where: { is_archived: false },
       select: { category_id: true, name: true },
       orderBy: { sort_order: 'asc' },
     });

@@ -24,6 +24,12 @@ export class Errors {
     });
   }
 
+  static usedInCombo(comboName: string): AppError {
+    return new AppError('USED_IN_COMBO', {
+      message: `אי אפשר למחוק: זה חלק מ"${comboName}". יש לעדכן את העסקית או למחוק אותה קודם`,
+    });
+  }
+
   static itemUnavailable(name: string, productIds: number[], lineIndexes: number[]): AppError {
     return new AppError('ITEM_UNAVAILABLE', {
       message: `"${name}" אזל מהמלאי`,

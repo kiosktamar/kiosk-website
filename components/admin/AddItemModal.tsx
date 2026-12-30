@@ -138,7 +138,7 @@ export function AddItemModal({ open, onClose, categories, initialTab }: AddItemM
       title={isToppingsMode ? 'הוספת תוספת או רוטב' : 'הוספת פריט לתפריט'}
       data-testid="modalAddItem"
     >
-      <form className={styles.dialogForm} onSubmit={(e) => void handleSubmit(e)}>
+      <form className={styles.dialogForm} onSubmit={(e) => void handleSubmit(e)} noValidate>
         {isToppingsMode ? (
           <div>
             <span className={styles.fieldLabel}>סוג</span>
@@ -215,6 +215,7 @@ export function AddItemModal({ open, onClose, categories, initialTab }: AddItemM
 
         <TextField
           label="שם"
+          required
           value={name}
           maxLength={isToppingsMode ? TOPPING_NAME_MAX : PRODUCT_NAME_MAX}
           onChange={(e) => {
@@ -226,6 +227,7 @@ export function AddItemModal({ open, onClose, categories, initialTab }: AddItemM
 
         <TextField
           label={isToppingsMode ? 'תוספת מחיר (₪)' : 'מחיר (₪)'}
+          required
           inputMode="decimal"
           dir="ltr"
           value={priceStr}

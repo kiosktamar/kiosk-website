@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { Button, Card, EmptyState, ErrorState, Skeleton, TextField } from '@/components/ui';
 import { ApiError } from '@/lib/client/api';
-import { useAdminProducts, useSalesReport } from '@/lib/client/adminQueries';
+import { salesReportFileUrl, useAdminProducts, useSalesReport } from '@/lib/client/adminQueries';
 import type { SalesReportQuery, SalesReportSort } from '@/lib/contracts/api';
 import { SERVER_ERRORS } from '@/lib/contracts/errors';
 import { REPORT_SEARCH_MAX } from '@/lib/contracts/limits';
@@ -116,39 +116,49 @@ export function SalesReport() {
       ) : report.data.rows.length === 0 ? (
         <EmptyState title="אין מכירות שמתאימות לסינון" />
       ) : (
-        <div className={styles.tableWrap}>
-          <table className={styles.table} data-testid="tableSalesReport">
-            <thead>
-              <tr>
-                <th>מוצר</th>
-                <th>קטגוריה</th>
-                <th>הזמנות</th>
-                <th>תלמידים</th>
-                <th>יחידות</th>
-                <th>הכנסה</th>
-              </tr>
-            </thead>
-            <tbody>
-              {report.data.rows.map((row) => (
-                <tr key={row.productId}>
-                  <td>{row.productName}</td>
-                  <td>{row.categoryName}</td>
-                  <td>{row.orders}</td>
-                  <td>{row.students}</td>
-                  <td>{row.units}</td>
-                  <td>{Money.format(row.revenueAgorot)}</td>
+        <>
+          <div className={styles.tableWrap}>
+            <table className={styles.table} data-testid="tableSalesReport">
+              <thead>
+                <tr>
+                  <th>מוצר</th>
+                  <th>קטגוריה</th>
+                  <th>הזמנות</th>
+                  <th>תלמידים</th>
+                  <th>יחידות</th>
+                  <th>הכנסה</th>
                 </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr>
-                <th colSpan={4}>סה&quot;כ</th>
-                <th>{report.data.totalUnits}</th>
-                <th>{Money.format(report.data.totalRevenueAgorot)}</th>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {report.data.rows.map((row) => (
+                  <tr key={row.productId}>
+                    <td>{row.productName}</td>
+                    <td>{row.categoryName}</td>
+                    <td>{row.orders}</td>
+                    <td>{row.students}</td>
+                    <td>{row.units}</td>
+                    <td>{Money.format(row.revenueAgorot)}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th colSpan={4}>סה&quot;כ</th>
+                  <th>{report.data.totalUnits}</th>
+                  <th>{Money.format(report.data.totalRevenueAgorot)}</th>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <a
+            className={styles.download}
+            href={salesReportFileUrl(query)}
+            download
+            data-testid="lnkReportFile"
+          >
+            הורדת הדוח כקובץ לאקסל
+          </a>
+        </>
       )}
     </Card>
   );

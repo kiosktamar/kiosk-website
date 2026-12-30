@@ -1,6 +1,7 @@
 generator client {
-  provider = "prisma-client"
-  output   = "../lib/generated/prisma"
+  provider        = "prisma-client"
+  output          = "../lib/generated/prisma"
+  previewFeatures = ["partialIndexes"]
 }
 
 datasource db {
@@ -57,12 +58,16 @@ model Users {
 
 model Categories {
   category_id     Int               @id @default(autoincrement())
-  name            String            @unique @db.VarChar(30)
+  name            String            @db.VarChar(30)
   sort_order      Int               @default(0)
   allows_toppings Boolean
   allows_sauces   Boolean
+  is_archived     Boolean           @default(false)
   products        Products[]
   combo_choices   ComboComponents[] @relation("ComboChoiceCategory")
+
+  // Unique among active rows only: a removed item must not block a new one with the same name
+  @@unique([name], where: raw("NOT is_archived"))
 }
 
 model Products {
@@ -85,7 +90,7 @@ model Products {
   fixed_in_combos  ComboComponents[] @relation("ComboFixedProduct")
   order_items      OrderItems[]
 
-  @@unique([category_id, name])
+  @@unique([category_id, name], where: raw("NOT is_archived"))
 }
 
 model Toppings {
@@ -94,11 +99,12 @@ model Toppings {
   kind                ToppingKind
   extra_price_agorot  Int                 @default(0)
   is_available        Boolean             @default(true)
+  is_archived         Boolean             @default(false)
   sort_order          Int                 @default(0)
   products            ProductToppings[]
   order_item_toppings OrderItemToppings[]
 
-  @@unique([kind, name])
+  @@unique([kind, name], where: raw("NOT is_archived"))
 }
 
 model ProductToppings {

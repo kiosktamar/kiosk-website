@@ -14,6 +14,7 @@ import {
 } from '@/components/ui';
 import { ApiError } from '@/lib/client/api';
 import {
+  useDeleteProduct,
   useSetComboComponents,
   useSetProductToppings,
   useUpdateProduct,
@@ -24,15 +25,17 @@ import type {
   AdminToppingDTO,
   StockStatus,
 } from '@/lib/contracts/api';
-import { priceValidator, stockCountValidator } from '@/lib/client/validators';
+import { priceValidator, productNameValidator, stockCountValidator } from '@/lib/client/validators';
 import { SERVER_ERRORS } from '@/lib/contracts/errors';
 import { STOCK_LABEL } from '@/lib/contracts/labels';
 import {
   PRICE_MAX_AGOROT,
   PRICE_STEP_AGOROT,
+  PRODUCT_NAME_MAX,
   SLOT_LABEL_MAX,
 } from '@/lib/contracts/limits';
 import { Money } from '@/lib/domain/Money';
+import { EditItemModal } from './EditItemModal';
 import styles from './InventoryView.module.css';
 
 function agorotToShekelInput(agorot: number): string {
@@ -62,6 +65,7 @@ export function InventoryProductRow({
 }: InventoryProductRowProps) {
   const toast = useToast();
   const updateProduct = useUpdateProduct();
+  const deleteProduct = useDeleteProduct();
   const setToppings = useSetProductToppings();
   const setCombo = useSetComboComponents();
 
@@ -71,7 +75,8 @@ export function InventoryProductRow({
   const [priceDraft, setPriceDraft] = useState<string | null>(null);
   const [pendingLimited, setPendingLimited] = useState(false);
   const [qtyDraft, setQtyDraft] = useState<string | null>(null);
-  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
 
   const [comboDraft, setComboDraft] = useState<ComboSlotDraft[] | null>(null);
 
@@ -232,15 +237,12 @@ export function InventoryProductRow({
     }
   };
 
-  const handleArchive = async () => {
+  const handleDelete = async () => {
     try {
-      await updateProduct.mutateAsync({
-        id: product.id,
-        data: { isArchived: true },
-      });
-      toast.success('הפריט הוסר מהתפריט');
-      setArchiveOpen(false);
+      await deleteProduct.mutateAsync(product.id);
+      toast.success('הפריט נמחק');
     } catch (err) {
+      setDeleteOpen(false);
       handleError(err);
     }
   };
@@ -341,6 +343,7 @@ export function InventoryProductRow({
             <Badge tone="warning">לא מוצגת בתפריט עד שיוגדרו רכיבים</Badge>
           ) : null}
         </div>
+        {product.description ? <p className={styles.summary}>{product.description}</p> : null}
         {savedVisible ? (
           <span className={styles.savedBadge} role="status">
             נשמר ✓
@@ -649,26 +652,46 @@ export function InventoryProductRow({
 
         <div className={styles.rowFooter}>
           <Button
+            variant="secondary"
+            disabled={isBusy}
+            onClick={() => setEditOpen(true)}
+            data-testid="btnEditItem"
+          >
+            עריכת שם ותיאור
+          </Button>
+          <Button
             variant="danger"
             disabled={isBusy}
-            onClick={() => setArchiveOpen(true)}
-            data-testid="btnArchiveItem"
+            onClick={() => setDeleteOpen(true)}
+            data-testid="btnDeleteItem"
           >
-            הסר מהתפריט
+            מחיקה
           </Button>
         </div>
       </div>
 
       <ConfirmDialog
-        open={archiveOpen}
-        onClose={() => setArchiveOpen(false)}
-        title="הסרה מהתפריט"
-        message={`להסיר את ${product.name} מהתפריט? ההיסטוריה תישמר.`}
-        confirmLabel="הסר מהתפריט"
+        open={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        title="מחיקת פריט"
+        message={`למחוק את "${product.name}"? אי אפשר לבטל את המחיקה. הזמנות קודמות ודוחות לא ישתנו.`}
+        confirmLabel="מחיקה"
         danger
-        loading={updateProduct.isPending}
-        onConfirm={handleArchive}
+        loading={deleteProduct.isPending}
+        onConfirm={handleDelete}
       />
+
+      {editOpen ? (
+        <EditItemModal
+          title="עריכת פריט"
+          name={product.name}
+          nameMax={PRODUCT_NAME_MAX}
+          nameValidator={productNameValidator}
+          description={product.description}
+          onSave={(data) => updateProduct.mutateAsync({ id: product.id, data }).then(flashSaved)}
+          onClose={() => setEditOpen(false)}
+        />
+      ) : null}
     </Card>
   );
 }

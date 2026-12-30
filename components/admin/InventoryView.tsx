@@ -13,14 +13,21 @@ import {
   useToast,
 } from '@/components/ui';
 import { ApiError } from '@/lib/client/api';
-import { useAdminProducts, useDeleteTopping, useUpdateTopping } from '@/lib/client/adminQueries';
-import { priceValidator } from '@/lib/client/validators';
-import type { AdminToppingDTO } from '@/lib/contracts/api';
+import {
+  useAdminProducts,
+  useDeleteCategory,
+  useDeleteTopping,
+  useUpdateTopping,
+} from '@/lib/client/adminQueries';
+import { priceValidator, toppingNameValidator } from '@/lib/client/validators';
+import type { AdminCategoryDTO, AdminToppingDTO } from '@/lib/contracts/api';
 import { SERVER_ERRORS } from '@/lib/contracts/errors';
 import { TOPPING_KIND_LABEL } from '@/lib/contracts/labels';
-import { PRICE_MAX_AGOROT, PRICE_STEP_AGOROT } from '@/lib/contracts/limits';
+import { PRICE_MAX_AGOROT, PRICE_STEP_AGOROT, TOPPING_NAME_MAX } from '@/lib/contracts/limits';
 import { Money } from '@/lib/domain/Money';
 import { AddItemModal } from './AddItemModal';
+import { CategoryModal } from './CategoryModal';
+import { EditItemModal } from './EditItemModal';
 import { InventoryProductRow } from './InventoryProductRow';
 import styles from './InventoryView.module.css';
 
@@ -33,6 +40,7 @@ function ToppingRow({ topping }: { topping: AdminToppingDTO }) {
   const updateTopping = useUpdateTopping();
   const deleteTopping = useDeleteTopping();
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const [priceDraft, setPriceDraft] = useState<string | null>(null);
   const [savedVisible, setSavedVisible] = useState(false);
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -167,6 +175,9 @@ function ToppingRow({ topping }: { topping: AdminToppingDTO }) {
             </button>
           </div>
 
+          <Button variant="secondary" onClick={() => setEditOpen(true)} data-testid="btnEditTopping">
+            עריכת שם
+          </Button>
           <Button variant="danger" onClick={() => setDeleteOpen(true)} data-testid="btnDeleteTopping">
             מחיקה
           </Button>
@@ -177,13 +188,63 @@ function ToppingRow({ topping }: { topping: AdminToppingDTO }) {
         open={deleteOpen}
         onClose={() => setDeleteOpen(false)}
         title="מחיקת תוספת"
-        message={`למחוק לצמיתות את "${topping.name}"? היא תוסר מכל המוצרים.`}
+        message={`למחוק את "${topping.name}" מכל המוצרים? אי אפשר לבטל את המחיקה. הזמנות קודמות לא ישתנו.`}
         confirmLabel="מחיקה"
         danger
         loading={deleteTopping.isPending}
         onConfirm={handleDelete}
       />
+
+      {editOpen ? (
+        <EditItemModal
+          title="עריכת שם"
+          name={topping.name}
+          nameMax={TOPPING_NAME_MAX}
+          nameValidator={toppingNameValidator}
+          onSave={({ name }) =>
+            updateTopping.mutateAsync({ id: topping.id, data: { name } }).then(flashSaved)
+          }
+          onClose={() => setEditOpen(false)}
+        />
+      ) : null}
     </Card>
+  );
+}
+
+function CategoryActions({ category, onEdit }: { category: AdminCategoryDTO; onEdit: () => void }) {
+  const toast = useToast();
+  const deleteCategory = useDeleteCategory();
+  const [deleteOpen, setDeleteOpen] = useState(false);
+
+  const handleDelete = async () => {
+    try {
+      await deleteCategory.mutateAsync(category.id);
+      toast.success('הקטגוריה נמחקה');
+    } catch (err) {
+      setDeleteOpen(false);
+      toast.error(err instanceof ApiError ? err.message : SERVER_ERRORS.INTERNAL.message);
+    }
+  };
+
+  return (
+    <div className={styles.comboActions}>
+      <Button variant="secondary" onClick={onEdit} data-testid="btnEditCategory">
+        עריכת הקטגוריה
+      </Button>
+      <Button variant="danger" onClick={() => setDeleteOpen(true)} data-testid="btnDeleteCategory">
+        מחיקת הקטגוריה
+      </Button>
+      <ConfirmDialog
+        open={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        title="מחיקת קטגוריה"
+        message={`למחוק את הקטגוריה "${category.name}"? אפשר למחוק רק קטגוריה בלי פריטים.`}
+        confirmLabel="מחיקה"
+        danger
+        loading={deleteCategory.isPending}
+        onConfirm={handleDelete}
+      />
+    </div>
   );
 }
 
@@ -191,6 +252,7 @@ export function InventoryView() {
   const productsQuery = useAdminProducts();
   const [selectedTab, setSelectedTab] = useState<number | 'toppings' | null>(null);
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [categoryModal, setCategoryModal] = useState<'add' | 'edit' | null>(null);
 
   if (productsQuery.isPending) {
     return (
@@ -219,8 +281,11 @@ export function InventoryView() {
   );
   const toppings = [...productsQuery.data.toppings].sort((a, b) => a.sortOrder - b.sortOrder);
 
+  // A selected category that was removed falls back to the first one
   const activeTab: number | 'toppings' =
-    selectedTab !== null ? selectedTab : (categories[0]?.id ?? 'toppings');
+    selectedTab === 'toppings' || categories.some((c) => c.id === selectedTab)
+      ? selectedTab!
+      : (categories[0]?.id ?? 'toppings');
 
   const allProducts = categories.flatMap((c) => c.products);
   const totalCount = allProducts.length;
@@ -236,9 +301,18 @@ export function InventoryView() {
         <p className={styles.summary} data-testid="txtSummary">
           סה&quot;כ {totalCount} פריטים · {outCount} אזלו · {limitedCount} בכמות מוגבלת
         </p>
-        <Button onClick={() => setAddModalOpen(true)} data-testid="btnAddItem">
-          הוספת פריט
-        </Button>
+        <div className={styles.comboActions}>
+          <Button
+            variant="secondary"
+            onClick={() => setCategoryModal('add')}
+            data-testid="btnAddCategory"
+          >
+            הוספת קטגוריה
+          </Button>
+          <Button onClick={() => setAddModalOpen(true)} data-testid="btnAddItem">
+            {activeTab === 'toppings' ? 'הוספת תוספת או רוטב' : 'הוספת פריט'}
+          </Button>
+        </div>
       </div>
 
       <div className={styles.tabs} role="tablist" data-testid="gridCategories">
@@ -270,6 +344,14 @@ export function InventoryView() {
         </button>
       </div>
 
+      {activeCategory ? (
+        <CategoryActions
+          key={activeCategory.id}
+          category={activeCategory}
+          onEdit={() => setCategoryModal('edit')}
+        />
+      ) : null}
+
       <div className={styles.list} data-testid="gridItems">
         {activeTab === 'toppings' ? (
           toppings.length === 0 ? (
@@ -293,6 +375,17 @@ export function InventoryView() {
           )
         ) : null}
       </div>
+
+      {categoryModal ? (
+        <CategoryModal
+          category={categoryModal === 'edit' ? (activeCategory ?? null) : null}
+          onClose={() => setCategoryModal(null)}
+          onSaved={(id) => {
+            setSelectedTab(id);
+            setCategoryModal(null);
+          }}
+        />
+      ) : null}
 
       {addModalOpen ? (
         <AddItemModal

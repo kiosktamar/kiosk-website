@@ -1,7 +1,9 @@
 // lib/services/InventoryService.ts — product, combo, topping and student menu management.
 
 import { Prisma } from '@/lib/db';
+import { CategoryRepository, ProductRepository, ToppingRepository } from '@/lib/dal';
 import { AppError } from '@/lib/errors/AppError';
+import { Errors } from '@/lib/errors/errors';
 import { BaseService } from './BaseService';
 import {
   isSingleAvailable,
@@ -35,6 +37,7 @@ export class InventoryService extends BaseService {
    */
   async getMenu(): Promise<MenuResponse> {
     const categories = await this.db.categories.findMany({
+      where: { is_archived: false },
       orderBy: [{ sort_order: 'asc' }, { name: 'asc' }],
       include: {
         products: {
@@ -226,6 +229,7 @@ export class InventoryService extends BaseService {
   async getAdminProducts(): Promise<AdminProductsResponse> {
     const [categories, toppings] = await Promise.all([
       this.db.categories.findMany({
+        where: { is_archived: false },
         orderBy: [{ sort_order: 'asc' }, { name: 'asc' }],
         include: {
           products: {
@@ -243,6 +247,7 @@ export class InventoryService extends BaseService {
         },
       }),
       this.db.toppings.findMany({
+        where: { is_archived: false },
         orderBy: [{ sort_order: 'asc' }, { name: 'asc' }],
       }),
     ]);
@@ -283,10 +288,8 @@ export class InventoryService extends BaseService {
 
     try {
       const created = await this.db.$transaction(async (tx) => {
-        const category = await tx.categories.findUnique({
-          where: { category_id: input.categoryId },
-        });
-        if (!category) {
+        // Locked, so the category cannot be removed while the product is being added to it
+        if (!(await new CategoryRepository(tx).lockActive(input.categoryId))) {
           throw new AppError('NOT_FOUND');
         }
 
@@ -364,9 +367,10 @@ export class InventoryService extends BaseService {
         }
 
         const data: Prisma.ProductsUpdateInput = {};
+        if (input.name !== undefined) data.name = input.name;
+        if (input.description !== undefined) data.description = input.description || null;
         if (input.priceAgorot !== undefined) data.price_agorot = input.priceAgorot;
         if (input.acceptsVoucher !== undefined) data.accepts_voucher = input.acceptsVoucher;
-        if (input.isArchived !== undefined) data.is_archived = input.isArchived;
 
         if (input.stockStatus) {
           data.stock_status = input.stockStatus;
@@ -390,11 +394,38 @@ export class InventoryService extends BaseService {
       if (err instanceof AppError) {
         throw err;
       }
+      if (this.isUniqueViolation(err)) {
+        throw new AppError('DUPLICATE_NAME');
+      }
       if (err instanceof Prisma.PrismaClientKnownRequestError) {
         throw new AppError('INVALID_STOCK_UPDATE');
       }
       throw err;
     }
+  }
+
+  /**
+   * Removes a product from the system. Refused while an existing combo contains it,
+   * because the combo could no longer be ordered.
+   */
+  async deleteProduct(id: number): Promise<void> {
+    await this.db.$transaction(async (tx) => {
+      const products = new ProductRepository(tx);
+      if (!(await products.lockActive(id))) throw new AppError('NOT_FOUND');
+
+      const slot = await tx.comboComponents.findFirst({
+        where: { fixed_product_id: id, combo: { is_archived: false } },
+        include: { combo: true },
+      });
+      if (slot) throw Errors.usedInCombo(slot.combo.name);
+
+      // The product's own slots and toppings, and slots of combos that were already removed
+      await tx.comboComponents.deleteMany({
+        where: { OR: [{ combo_id: id }, { fixed_product_id: id }] },
+      });
+      await tx.productToppings.deleteMany({ where: { product_id: id } });
+      await products.remove(id);
+    });
   }
 
   /**
@@ -417,7 +448,7 @@ export class InventoryService extends BaseService {
 
       if (toppingIds.length > 0) {
         const toppings = await tx.toppings.findMany({
-          where: { topping_id: { in: toppingIds } },
+          where: { topping_id: { in: toppingIds }, is_archived: false },
         });
 
         if (toppings.length !== toppingIds.length) {
@@ -485,7 +516,7 @@ export class InventoryService extends BaseService {
           ? tx.products.findMany({ where: { product_id: { in: fixedIds } } })
           : Promise.resolve([]),
         choiceCatIds.length > 0
-          ? tx.categories.findMany({ where: { category_id: { in: choiceCatIds } } })
+          ? tx.categories.findMany({ where: { category_id: { in: choiceCatIds }, is_archived: false } })
           : Promise.resolve([]),
       ]);
 
@@ -570,7 +601,7 @@ export class InventoryService extends BaseService {
       where: { topping_id: id },
     });
 
-    if (!existing) {
+    if (!existing || existing.is_archived) {
       throw new AppError('NOT_FOUND');
     }
 
@@ -594,33 +625,14 @@ export class InventoryService extends BaseService {
     }
   }
 
-  /**
-   * Permanently deletes a topping together with its product assignments (ON DELETE CASCADE).
-   * A topping that appears in an order is part of the order history and cannot be deleted.
-   */
+  /** Removes a topping from the system and from every product that offers it. */
   async deleteTopping(id: number): Promise<void> {
-    try {
-      await this.db.$transaction(async (tx) => {
-        const usedInOrder = await tx.orderItemToppings.findFirst({
-          where: { topping_id: id },
-          select: { topping_id: true },
-        });
-        if (usedInOrder) {
-          throw new AppError('TOPPING_IN_USE');
-        }
-
-        const deleted = await tx.toppings.deleteMany({ where: { topping_id: id } });
-        if (deleted.count === 0) {
-          throw new AppError('NOT_FOUND');
-        }
-      });
-    } catch (err) {
-      // An order that used the topping was created between the check and the delete
-      if (this.isForeignKeyViolation(err)) {
-        throw new AppError('TOPPING_IN_USE');
-      }
-      throw err;
-    }
+    await this.db.$transaction(async (tx) => {
+      const toppings = new ToppingRepository(tx);
+      if (!(await toppings.lockActive(id))) throw new AppError('NOT_FOUND');
+      await tx.productToppings.deleteMany({ where: { topping_id: id } });
+      await toppings.remove(id);
+    });
   }
 
   private toAdminProductDTO(p: {

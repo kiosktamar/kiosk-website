@@ -23,6 +23,7 @@ export const ORDER_CODE_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz';
 export const ORDER_CODE_MAX_ATTEMPTS = 5;
 export const CLOSE_TIME_MIN_MINUTES = 1;
 export const CLOSE_TIME_MAX_HOURS = 10;
+export const CATEGORY_NAME_MAX = 30;
 export const PRODUCT_NAME_MAX = 40;
 export const DESCRIPTION_MAX = 150;
 export const TOPPING_NAME_MAX = 30;

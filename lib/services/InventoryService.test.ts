@@ -4,7 +4,7 @@ import { describe, it, expect, vi } from 'vitest';
 import type { Db } from '@/lib/db';
 
 vi.mock('@/lib/db', () => ({
-  Prisma: {},
+  Prisma: { sql: () => null },
 }));
 
 import { InventoryService } from './InventoryService';

@@ -232,6 +232,7 @@ export function AuthFlow() {
               <TextField
                 ref={phoneInputRef}
                 label="מספר טלפון"
+                required
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel"
@@ -281,6 +282,7 @@ export function AuthFlow() {
               <PasswordField
                 ref={loginPasswordRef}
                 label="סיסמה"
+                required
                 autoComplete="current-password"
                 value={loginPassword}
                 onChange={(e) => {
@@ -331,6 +333,7 @@ export function AuthFlow() {
               <TextField
                 ref={nameInputRef}
                 label="שם מלא"
+                required
                 autoComplete="name"
                 value={fullName}
                 onChange={(e) => {
@@ -345,6 +348,7 @@ export function AuthFlow() {
 
               <PasswordField
                 label="סיסמה"
+                required
                 autoComplete="new-password"
                 hint={`לפחות ${PASSWORD_MIN} תווים`}
                 value={regPassword}
@@ -360,6 +364,7 @@ export function AuthFlow() {
 
               <PasswordField
                 label="אימות סיסמה"
+                required
                 autoComplete="new-password"
                 value={regPasswordConfirm}
                 onChange={(e) => {

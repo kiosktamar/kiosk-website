@@ -198,7 +198,7 @@ describe('Run 04 — Menu (student) & availability', () => {
   });
 
   it('new combo without components does not appear in menu, but appears in admin products', async () => {
-    const combosCat = await testPrisma.categories.findUniqueOrThrow({ where: { name: 'עסקיות' } });
+    const combosCat = await testPrisma.categories.findFirstOrThrow({ where: { name: 'עסקיות' } });
     await testPrisma.products.create({
       data: {
         category_id: combosCat.category_id,
@@ -260,16 +260,12 @@ describe('Run 04 — Menu (student) & availability', () => {
     expect(patchRes.status).toBe(404);
   });
 
-  it('archiving a fixed combo component is allowed and makes that combo unavailable', async () => {
+  it('an archived fixed component makes its combo unavailable', async () => {
     const burger = await testPrisma.products.findFirstOrThrow({ where: { name: 'המבורגר' } });
-    const archiveRes = await callRoute(updateProductRoute, {
-      method: 'PATCH',
-      url: `/api/admin/products/${burger.product_id}`,
-      cookie: adminTok,
-      params: { id: String(burger.product_id) },
-      body: { isArchived: true },
+    await testPrisma.products.update({
+      where: { product_id: burger.product_id },
+      data: { is_archived: true },
     });
-    expect(archiveRes.status).toBe(200);
 
     const menuRes = await callRoute(getMenuRoute, {
       method: 'GET',
@@ -283,7 +279,7 @@ describe('Run 04 — Menu (student) & availability', () => {
   });
 
   it('GET /api/menu returns all newly added products without issues', async () => {
-    const mainCat = await testPrisma.categories.findUniqueOrThrow({ where: { name: 'מנות עיקריות' } });
+    const mainCat = await testPrisma.categories.findFirstOrThrow({ where: { name: 'מנות עיקריות' } });
     for (let i = 1; i <= 5; i++) {
       await testPrisma.products.create({
         data: {

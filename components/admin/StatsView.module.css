@@ -87,3 +87,12 @@
   background-color: var(--color-surface);
   font-size: 1rem;
 }
+
+.download {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  margin-top: 8px;
+  color: var(--color-primary);
+  font-weight: 600;
+}

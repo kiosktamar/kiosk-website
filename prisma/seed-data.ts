@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs';
-import type { PrismaClient } from '../lib/generated/prisma/client';
+import type { Prisma, PrismaClient } from '../lib/generated/prisma/client';
 
 export interface SeedOptions {
   adminPhone: string;
@@ -41,251 +41,96 @@ export async function seedDatabase(prisma: PrismaClient, opts: SeedOptions): Pro
     });
   }
 
-  // 3. Categories
-  const categoryDefs = [
-    { name: 'מנות עיקריות', sort_order: 1, allows_toppings: true, allows_sauces: true },
-    { name: "צ'יפס ותוספות", sort_order: 2, allows_toppings: false, allows_sauces: true },
-    { name: 'שתייה', sort_order: 3, allows_toppings: false, allows_sauces: false },
-    { name: 'עסקיות', sort_order: 4, allows_toppings: false, allows_sauces: false },
-  ];
+  // The menu belongs to the manager. It is seeded only into an empty database, so running the seed
+  // again never brings back an item that was removed. All or nothing, so a failed run can be repeated.
+  await prisma.$transaction(
+    async (tx) => {
+      if ((await tx.categories.count()) === 0) await seedMenu(tx);
+    },
+    { maxWait: 10_000, timeout: 60_000 },
+  );
+}
 
-  const categoriesByName: Record<string, number> = {};
+const CATEGORIES = [
+  { name: 'מנות עיקריות', sort_order: 1, allows_toppings: true, allows_sauces: true },
+  { name: "צ'יפס ותוספות", sort_order: 2, allows_toppings: false, allows_sauces: true },
+  { name: 'שתייה', sort_order: 3, allows_toppings: false, allows_sauces: false },
+  { name: 'עסקיות', sort_order: 4, allows_toppings: false, allows_sauces: false },
+];
 
-  for (const cat of categoryDefs) {
-    let category = await prisma.categories.findUnique({
-      where: { name: cat.name },
-    });
+const PRODUCTS = [
+  { category: 'מנות עיקריות', name: 'המבורגר', price_agorot: 2500, accepts_voucher: true, sort_order: 1 },
+  { category: 'מנות עיקריות', name: 'נקניקייה', price_agorot: 1800, accepts_voucher: true, sort_order: 2 },
+  { category: "צ'יפס ותוספות", name: "צ'יפס", price_agorot: 1000, sort_order: 1 },
+  { category: 'שתייה', name: 'קולה', price_agorot: 700, sort_order: 1 },
+  { category: 'שתייה', name: 'קולה זירו', price_agorot: 700, sort_order: 2 },
+  { category: 'שתייה', name: 'ספרייט', price_agorot: 700, sort_order: 3 },
+];
 
-    if (!category) {
-      category = await prisma.categories.create({
-        data: cat,
-      });
-    }
+const TOPPINGS = [
+  { kind: 'TOPPING' as const, name: 'חסה', extra_price_agorot: 0, sort_order: 1 },
+  { kind: 'TOPPING' as const, name: 'עגבנייה', extra_price_agorot: 0, sort_order: 2 },
+  { kind: 'TOPPING' as const, name: 'מלפפון חמוץ', extra_price_agorot: 0, sort_order: 3 },
+  { kind: 'TOPPING' as const, name: 'בצל מטוגן', extra_price_agorot: 200, sort_order: 4 },
+  { kind: 'SAUCE' as const, name: 'קטשופ', extra_price_agorot: 0, sort_order: 1 },
+  { kind: 'SAUCE' as const, name: 'מיונז', extra_price_agorot: 0, sort_order: 2 },
+  { kind: 'SAUCE' as const, name: 'חרדל', extra_price_agorot: 0, sort_order: 3 },
+  { kind: 'SAUCE' as const, name: "צ'ילי", extra_price_agorot: 0, sort_order: 4 },
+];
 
-    categoriesByName[cat.name] = category.category_id;
+/** Every combo is a main dish, chips and a drink of the student's choice. */
+const COMBOS = [
+  { main: 'המבורגר', price_agorot: 3500, sort_order: 1 },
+  { main: 'נקניקייה', price_agorot: 2800, sort_order: 2 },
+];
+
+async function seedMenu(tx: Prisma.TransactionClient): Promise<void> {
+  const categoryIds = new Map<string, number>();
+  for (const data of CATEGORIES) {
+    categoryIds.set(data.name, (await tx.categories.create({ data })).category_id);
   }
 
-  // 4. Products
-  const productDefs = [
-    {
-      categoryName: 'מנות עיקריות',
-      name: 'המבורגר',
-      description: null,
-      price_agorot: 2500,
-      product_type: 'SINGLE' as const,
-      accepts_voucher: true,
-      sort_order: 1,
-    },
-    {
-      categoryName: 'מנות עיקריות',
-      name: 'נקניקייה',
-      description: null,
-      price_agorot: 1800,
-      product_type: 'SINGLE' as const,
-      accepts_voucher: true,
-      sort_order: 2,
-    },
-    {
-      categoryName: "צ'יפס ותוספות",
-      name: "צ'יפס",
-      description: null,
-      price_agorot: 1000,
-      product_type: 'SINGLE' as const,
-      accepts_voucher: false,
-      sort_order: 1,
-    },
-    {
-      categoryName: 'שתייה',
-      name: 'קולה',
-      description: null,
-      price_agorot: 700,
-      product_type: 'SINGLE' as const,
-      accepts_voucher: false,
-      sort_order: 1,
-    },
-    {
-      categoryName: 'שתייה',
-      name: 'קולה זירו',
-      description: null,
-      price_agorot: 700,
-      product_type: 'SINGLE' as const,
-      accepts_voucher: false,
-      sort_order: 2,
-    },
-    {
-      categoryName: 'שתייה',
-      name: 'ספרייט',
-      description: null,
-      price_agorot: 700,
-      product_type: 'SINGLE' as const,
-      accepts_voucher: false,
-      sort_order: 3,
-    },
-    {
-      categoryName: 'עסקיות',
-      name: 'עסקית המבורגר',
-      description: "המבורגר + צ'יפס + פחית",
-      price_agorot: 3500,
-      product_type: 'COMBO' as const,
-      accepts_voucher: false,
-      sort_order: 1,
-    },
-    {
-      categoryName: 'עסקיות',
-      name: 'עסקית נקניקייה',
-      description: "נקניקייה + צ'יפס + פחית",
-      price_agorot: 2800,
-      product_type: 'COMBO' as const,
-      accepts_voucher: false,
-      sort_order: 2,
-    },
-  ];
-
-  const productsByName: Record<string, number> = {};
-
-  for (const prod of productDefs) {
-    const categoryId = categoriesByName[prod.categoryName];
-    let product = await prisma.products.findUnique({
-      where: {
-        category_id_name: {
-          category_id: categoryId,
-          name: prod.name,
-        },
-      },
+  const productIds = new Map<string, number>();
+  for (const { category, ...data } of PRODUCTS) {
+    const created = await tx.products.create({
+      data: { ...data, category_id: categoryIds.get(category)! },
     });
-
-    if (!product) {
-      product = await prisma.products.create({
-        data: {
-          category_id: categoryId,
-          name: prod.name,
-          description: prod.description,
-          price_agorot: prod.price_agorot,
-          product_type: prod.product_type,
-          accepts_voucher: prod.accepts_voucher,
-          stock_status: 'IN_STOCK',
-          stock_count: null,
-          sort_order: prod.sort_order,
-        },
-      });
-    }
-
-    productsByName[prod.name] = product.product_id;
+    productIds.set(data.name, created.product_id);
   }
 
-  // 5. Toppings & Sauces
-  const toppingDefs = [
-    { kind: 'TOPPING' as const, name: 'חסה', extra_price_agorot: 0, sort_order: 1 },
-    { kind: 'TOPPING' as const, name: 'עגבנייה', extra_price_agorot: 0, sort_order: 2 },
-    { kind: 'TOPPING' as const, name: 'מלפפון חמוץ', extra_price_agorot: 0, sort_order: 3 },
-    { kind: 'TOPPING' as const, name: 'בצל מטוגן', extra_price_agorot: 200, sort_order: 4 },
-    { kind: 'SAUCE' as const, name: 'קטשופ', extra_price_agorot: 0, sort_order: 1 },
-    { kind: 'SAUCE' as const, name: 'מיונז', extra_price_agorot: 0, sort_order: 2 },
-    { kind: 'SAUCE' as const, name: 'חרדל', extra_price_agorot: 0, sort_order: 3 },
-    { kind: 'SAUCE' as const, name: "צ'ילי", extra_price_agorot: 0, sort_order: 4 },
-  ];
-
-  const toppingsByName: Record<string, number> = {};
   const toppingIds: number[] = [];
   const sauceIds: number[] = [];
+  for (const data of TOPPINGS) {
+    const { topping_id } = await tx.toppings.create({ data });
+    (data.kind === 'TOPPING' ? toppingIds : sauceIds).push(topping_id);
+  }
 
-  for (const top of toppingDefs) {
-    let topping = await prisma.toppings.findUnique({
-      where: {
-        kind_name: {
-          kind: top.kind,
-          name: top.name,
+  const assign = (product: string, ids: number[]) =>
+    ids.map((topping_id) => ({ product_id: productIds.get(product)!, topping_id }));
+  await tx.productToppings.createMany({
+    data: [
+      ...assign('המבורגר', [...toppingIds, ...sauceIds]),
+      ...assign('נקניקייה', [...toppingIds, ...sauceIds]),
+      ...assign("צ'יפס", sauceIds),
+    ],
+  });
+
+  for (const { main, ...data } of COMBOS) {
+    await tx.products.create({
+      data: {
+        ...data,
+        category_id: categoryIds.get('עסקיות')!,
+        name: `עסקית ${main}`,
+        description: `${main} + צ'יפס + פחית`,
+        product_type: 'COMBO',
+        combo_components: {
+          create: [
+            { sort_order: 1, slot_label: 'מנה עיקרית', fixed_product_id: productIds.get(main)! },
+            { sort_order: 2, slot_label: 'תוספת', fixed_product_id: productIds.get("צ'יפס")! },
+            { sort_order: 3, slot_label: 'שתייה', choice_category_id: categoryIds.get('שתייה')! },
+          ],
         },
       },
     });
-
-    if (!topping) {
-      topping = await prisma.toppings.create({
-        data: {
-          kind: top.kind,
-          name: top.name,
-          extra_price_agorot: top.extra_price_agorot,
-          is_available: true,
-          sort_order: top.sort_order,
-        },
-      });
-    }
-
-    toppingsByName[top.name] = topping.topping_id;
-    if (top.kind === 'TOPPING') {
-      toppingIds.push(topping.topping_id);
-    } else {
-      sauceIds.push(topping.topping_id);
-    }
-  }
-
-  // 6. Product Toppings Association (created only if product has NO toppings yet)
-  const allToppingsAndSauces = [...toppingIds, ...sauceIds];
-
-  const associationsToSeed = [
-    { productName: 'המבורגר', toppingIds: allToppingsAndSauces },
-    { productName: 'נקניקייה', toppingIds: allToppingsAndSauces },
-    { productName: "צ'יפס", toppingIds: sauceIds },
-  ];
-
-  for (const assoc of associationsToSeed) {
-    const productId = productsByName[assoc.productName];
-    if (!productId) continue;
-
-    const existingCount = await prisma.productToppings.count({
-      where: { product_id: productId },
-    });
-
-    if (existingCount === 0) {
-      await prisma.productToppings.createMany({
-        data: assoc.toppingIds.map((tId) => ({
-          product_id: productId,
-          topping_id: tId,
-        })),
-      });
-    }
-  }
-
-  // 7. Combo Components (created only if combo has NO components yet)
-  const combosToSeed = [
-    {
-      comboName: 'עסקית המבורגר',
-      components: [
-        { sort_order: 1, slot_label: 'מנה עיקרית', fixedProductName: 'המבורגר', choiceCategoryName: null },
-        { sort_order: 2, slot_label: 'תוספת', fixedProductName: "צ'יפס", choiceCategoryName: null },
-        { sort_order: 3, slot_label: 'שתייה', fixedProductName: null, choiceCategoryName: 'שתייה' },
-      ],
-    },
-    {
-      comboName: 'עסקית נקניקייה',
-      components: [
-        { sort_order: 1, slot_label: 'מנה עיקרית', fixedProductName: 'נקניקייה', choiceCategoryName: null },
-        { sort_order: 2, slot_label: 'תוספת', fixedProductName: "צ'יפס", choiceCategoryName: null },
-        { sort_order: 3, slot_label: 'שתייה', fixedProductName: null, choiceCategoryName: 'שתייה' },
-      ],
-    },
-  ];
-
-  for (const combo of combosToSeed) {
-    const comboId = productsByName[combo.comboName];
-    if (!comboId) continue;
-
-    const existingCount = await prisma.comboComponents.count({
-      where: { combo_id: comboId },
-    });
-
-    if (existingCount === 0) {
-      for (const comp of combo.components) {
-        await prisma.comboComponents.create({
-          data: {
-            combo_id: comboId,
-            sort_order: comp.sort_order,
-            slot_label: comp.slot_label,
-            fixed_product_id: comp.fixedProductName ? productsByName[comp.fixedProductName] : null,
-            choice_category_id: comp.choiceCategoryName ? categoriesByName[comp.choiceCategoryName] : null,
-          },
-        });
-      }
-    }
   }
 }

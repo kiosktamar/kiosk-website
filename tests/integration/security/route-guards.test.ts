@@ -10,6 +10,8 @@ type GuardTier = 'ADMIN' | 'STUDENT' | 'AUTHENTICATED' | 'PUBLIC';
 type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
 const ROUTE_GUARD_TABLE: Record<string, GuardTier> = {
+  '/api/admin/categories': 'ADMIN',
+  '/api/admin/categories/[id]': 'ADMIN',
   '/api/admin/kiosk': 'ADMIN',
   '/api/admin/orders': 'ADMIN',
   '/api/admin/orders/[id]/status': 'ADMIN',
@@ -21,6 +23,7 @@ const ROUTE_GUARD_TABLE: Record<string, GuardTier> = {
   '/api/admin/products/draft': 'ADMIN',
   '/api/admin/stats': 'ADMIN',
   '/api/admin/stats/sales': 'ADMIN',
+  '/api/admin/stats/sales/export': 'ADMIN',
   '/api/admin/toppings': 'ADMIN',
   '/api/admin/toppings/[id]': 'ADMIN',
   '/api/admin/users': 'ADMIN',

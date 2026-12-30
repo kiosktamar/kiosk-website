@@ -550,7 +550,8 @@ export class OrderService extends BaseService {
       try {
         const orderDto = await this.db.$transaction(
           async (tx) => {
-            // 1. Lock user row to serialize concurrent orders by the same student
+            // 1. Lock user row to serialize concurrent orders by the same student.
+            // $queryRaw is a tagged template: ${userId} is sent as parameter $1, not joined into the SQL text.
             await tx.$queryRaw`SELECT user_id FROM "Users" WHERE user_id = ${userId} FOR UPDATE`;
 
             // 2. Enforce open orders limit

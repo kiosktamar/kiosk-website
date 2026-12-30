@@ -5,6 +5,7 @@ import { SERVER_ERRORS } from '@/lib/contracts/errors';
 import {
   ADMIN_PASSWORD_MIN,
   AI_TEXT_MAX,
+  CATEGORY_NAME_MAX,
   NAME_MAX,
   NAME_MIN,
   PASSWORD_MAX,
@@ -84,6 +85,7 @@ export class IntegerRangeValidator extends FieldValidator {
 }
 
 export const fullNameValidator = new TextLengthValidator('יש להזין שם מלא', NAME_MIN, NAME_MAX);
+export const categoryNameValidator = new TextLengthValidator('יש להזין שם', 1, CATEGORY_NAME_MAX);
 export const productNameValidator = new TextLengthValidator('יש להזין שם', 1, PRODUCT_NAME_MAX);
 export const toppingNameValidator = new TextLengthValidator('יש להזין שם', 1, TOPPING_NAME_MAX);
 export const aiTextValidator = new TextLengthValidator('יש לכתוב תיאור של הפריט', 1, AI_TEXT_MAX);

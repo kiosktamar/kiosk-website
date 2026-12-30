@@ -20,26 +20,30 @@ import {
 } from '@/lib/contracts/limits';
 import { idSchema, agorotSchema } from './common';
 
+const productNameSchema = z
+  .string()
+  .trim()
+  .min(1, 'שם הפריט לא יכול להיות ריק')
+  .max(PRODUCT_NAME_MAX, `שם הפריט חייב להכיל עד ${PRODUCT_NAME_MAX} תווים`);
+
+const descriptionSchema = z
+  .string()
+  .trim()
+  .max(DESCRIPTION_MAX, `התיאור יכול להכיל עד ${DESCRIPTION_MAX} תווים`)
+  .nullable();
+
 export const createProductSchema = z.strictObject({
   categoryId: idSchema,
-  name: z
-    .string()
-    .trim()
-    .min(1, 'שם הפריט לא יכול להיות ריק')
-    .max(PRODUCT_NAME_MAX, `שם הפריט חייב להכיל עד ${PRODUCT_NAME_MAX} תווים`),
+  name: productNameSchema,
   priceAgorot: agorotSchema,
   productType: z.enum(['SINGLE', 'COMBO']).optional(),
-  description: z
-    .string()
-    .trim()
-    .max(DESCRIPTION_MAX, `התיאור יכול להכיל עד ${DESCRIPTION_MAX} תווים`)
-    .nullable()
-    .optional()
-    .transform((v) => (!v ? null : v)),
+  description: descriptionSchema.optional().transform((v) => (!v ? null : v)),
 }) satisfies z.ZodType<CreateProductRequest>;
 
 export const updateProductSchema = z
   .strictObject({
+    name: productNameSchema.optional(),
+    description: descriptionSchema.optional(),
     priceAgorot: agorotSchema.optional(),
     stockStatus: z.enum(['IN_STOCK', 'LIMITED', 'OUT_OF_STOCK']).optional(),
     stockCount: z
@@ -49,7 +53,6 @@ export const updateProductSchema = z
       .max(STOCK_COUNT_MAX, 'כמות מלאי חורגת מהמקסימום')
       .optional(),
     acceptsVoucher: z.boolean().optional(),
-    isArchived: z.literal(true, { error: 'ארכוב פריט הוא חד-כיווני' }).optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: 'יש לעדכן לפחות שדה אחד',

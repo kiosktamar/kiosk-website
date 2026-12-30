@@ -52,9 +52,9 @@ export class StatsService extends BaseService {
     const since = new Date(now.getTime() - query.days * 24 * 60 * 60 * 1000);
     const byCategory =
       query.categoryId === undefined ? Prisma.empty : Prisma.sql`AND s.category_id = ${query.categoryId}`;
-    const byName = query.search
-      ? Prisma.sql`AND s.product_name ILIKE ${`%${query.search.replace(/[\\%_]/g, '\\$&')}%`}`
-      : Prisma.empty;
+    // Escape LIKE wildcards so the search text is matched literally; the pattern itself is a bound parameter.
+    const namePattern = '%' + (query.search ?? '').replace(/[\\%_]/g, '\\$&') + '%';
+    const byName = query.search ? Prisma.sql`AND s.product_name ILIKE ${namePattern}` : Prisma.empty;
 
     const rows = await this.db.$queryRaw<SalesReportRow[]>`
       SELECT s.product_id,

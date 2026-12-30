@@ -3,6 +3,8 @@
 
 import type { Db } from '@/lib/db';
 
+type RawQueryErrorMeta = { driverAdapterError?: { cause?: { originalCode?: string } } };
+
 /**
  * Holds what all services share: the injected database client and the recognition of
  * database errors. It is abstract because "a service" on its own has no meaning.
@@ -10,18 +12,13 @@ import type { Db } from '@/lib/db';
 export abstract class BaseService {
   constructor(protected readonly db: Db) {}
 
-  /** A row with the same unique value already exists (Prisma P2002). */
+  /** A row with the same unique value already exists. */
   protected isUniqueViolation(err: unknown): boolean {
-    return this.databaseErrorCode(err) === 'P2002';
-  }
+    if (!(err instanceof Error) || !('code' in err)) return false;
+    if (err.code === 'P2002') return true; // reported by Prisma's own operations
 
-  /** Another table still references the row (Prisma P2003). */
-  protected isForeignKeyViolation(err: unknown): boolean {
-    return this.databaseErrorCode(err) === 'P2003';
-  }
-
-  private databaseErrorCode(err: unknown): string | null {
-    if (!(err instanceof Error) || !('code' in err)) return null;
-    return typeof err.code === 'string' ? err.code : null;
+    // Hand-written SQL fails with the general code P2010, and PostgreSQL's code is inside
+    const meta = 'meta' in err ? (err.meta as RawQueryErrorMeta | undefined) : undefined;
+    return err.code === 'P2010' && meta?.driverAdapterError?.cause?.originalCode === '23505';
   }
 }

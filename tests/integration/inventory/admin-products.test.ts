@@ -24,7 +24,7 @@ describe('Run 04 — Admin products, toppings, combos & stock management', () =>
   });
 
   it('creates product: 201, IN_STOCK, sortOrder is max+1; duplicate name yields 409 DUPLICATE_NAME', async () => {
-    const mainCat = await testPrisma.categories.findUniqueOrThrow({ where: { name: 'מנות עיקריות' } });
+    const mainCat = await testPrisma.categories.findFirstOrThrow({ where: { name: 'מנות עיקריות' } });
     const existingMax = await testPrisma.products.aggregate({
       where: { category_id: mainCat.category_id },
       _max: { sort_order: true },
@@ -62,27 +62,6 @@ describe('Run 04 — Admin products, toppings, combos & stock management', () =>
     });
     expect(dupRes.status).toBe(409);
     expect(dupRes.json.error.code).toBe('DUPLICATE_NAME');
-
-    // Duplicate name even when product was archived in the same category
-    await callRoute(updateProductRoute, {
-      method: 'PATCH',
-      url: `/api/admin/products/${res.json.product.id}`,
-      cookie: adminTok,
-      params: { id: String(res.json.product.id) },
-      body: { isArchived: true },
-    });
-    const dupArchivedRes = await callRoute(createProductRoute, {
-      method: 'POST',
-      url: '/api/admin/products',
-      cookie: adminTok,
-      body: {
-        categoryId: mainCat.category_id,
-        name: 'שניצל בלחמנייה',
-        priceAgorot: 3800,
-      },
-    });
-    expect(dupArchivedRes.status).toBe(409);
-    expect(dupArchivedRes.json.error.code).toBe('DUPLICATE_NAME');
   });
 
   it('stock transitions: transition to LIMITED with count, update count only, reject count on IN_STOCK', async () => {
@@ -228,7 +207,7 @@ describe('Run 04 — Admin products, toppings, combos & stock management', () =>
   it('setComboComponents: sets ordered components and rejects invalid configs', async () => {
     const combo = await testPrisma.products.findFirstOrThrow({ where: { name: 'עסקית המבורגר' } });
     const singleBurger = await testPrisma.products.findFirstOrThrow({ where: { name: 'המבורגר' } });
-    const drinksCat = await testPrisma.categories.findUniqueOrThrow({ where: { name: 'שתייה' } });
+    const drinksCat = await testPrisma.categories.findFirstOrThrow({ where: { name: 'שתייה' } });
     const hotdogCombo = await testPrisma.products.findFirstOrThrow({ where: { name: 'עסקית נקניקייה' } });
 
     // Reject fixed component that is a COMBO
@@ -262,7 +241,7 @@ describe('Run 04 — Admin products, toppings, combos & stock management', () =>
     expect(res2.json.error.code).toBe('INVALID_COMBO');
 
     // Reject choiceCategoryId equal to the combo's own category
-    const combosCat = await testPrisma.categories.findUniqueOrThrow({ where: { name: 'עסקיות' } });
+    const combosCat = await testPrisma.categories.findFirstOrThrow({ where: { name: 'עסקיות' } });
     const resOwnCat = await callRoute(setComboComponentsRoute, {
       method: 'PUT',
       url: `/api/admin/products/${combo.product_id}/combo`,

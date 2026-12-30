@@ -2,6 +2,7 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
+  AdminCategoryResponse,
   AdminProductDTO,
   AdminProductResponse,
   AdminProductsResponse,
@@ -9,6 +10,7 @@ import type {
   AdminToppingResponse,
   AdminUserSearchResponse,
   ChangeAdminPasswordRequest,
+  CreateCategoryRequest,
   CreateProductRequest,
   CreateToppingRequest,
   KioskStatusDTO,
@@ -19,6 +21,7 @@ import type {
   SetComboComponentsRequest,
   SetProductToppingsRequest,
   StatsResponse,
+  UpdateCategoryRequest,
   UpdateKioskRequest,
   UpdateOrderStatusRequest,
   UpdateOrderStatusResponse,
@@ -58,15 +61,22 @@ export function useAdminStats() {
   });
 }
 
+function salesReportParams(query: SalesReportQuery): URLSearchParams {
+  const params = new URLSearchParams({ days: String(query.days), sort: query.sort });
+  if (query.categoryId !== undefined) params.set('categoryId', String(query.categoryId));
+  if (query.search) params.set('search', query.search);
+  return params;
+}
+
+/** Address of the same report as a downloadable file. */
+export function salesReportFileUrl(query: SalesReportQuery): string {
+  return `/api/admin/stats/sales/export?${salesReportParams(query)}`;
+}
+
 export function useSalesReport(query: SalesReportQuery) {
   return useQuery<SalesReportResponse>({
     queryKey: queryKeys.adminSalesReport(query),
-    queryFn: () => {
-      const params = new URLSearchParams({ days: String(query.days), sort: query.sort });
-      if (query.categoryId !== undefined) params.set('categoryId', String(query.categoryId));
-      if (query.search) params.set('search', query.search);
-      return api.get<SalesReportResponse>(`/api/admin/stats/sales?${params}`);
-    },
+    queryFn: () => api.get<SalesReportResponse>(`/api/admin/stats/sales?${salesReportParams(query)}`),
     placeholderData: keepPreviousData,
     refetchInterval: false,
     refetchOnWindowFocus: false,
@@ -168,13 +178,49 @@ export function useUpdateProduct() {
   return useMutation<AdminProductResponse, unknown, { id: number; data: UpdateProductRequest }>({
     mutationFn: ({ id, data }) =>
       api.patch<AdminProductResponse>(`/api/admin/products/${id}`, data),
-    onSuccess: (res, variables) => {
+    onSuccess: (res) => {
       queryClient.setQueryData<AdminProductsResponse>(queryKeys.adminProducts, (old) =>
-        variables.data.isArchived
-          ? removeProductFromCache(old, variables.id)
-          : upsertProductInCache(old, res.product),
+        upsertProductInCache(old, res.product),
       );
     },
+  });
+}
+
+export function useDeleteProduct() {
+  const queryClient = useQueryClient();
+  return useMutation<OkResponse, unknown, number>({
+    mutationFn: (id) => api.delete<OkResponse>(`/api/admin/products/${id}`),
+    onSuccess: (_res, id) => {
+      queryClient.setQueryData<AdminProductsResponse>(queryKeys.adminProducts, (old) =>
+        removeProductFromCache(old, id),
+      );
+    },
+  });
+}
+
+// A category change can also change its products, so these reload the list before they finish.
+export function useCreateCategory() {
+  const queryClient = useQueryClient();
+  return useMutation<AdminCategoryResponse, unknown, CreateCategoryRequest>({
+    mutationFn: (body) => api.post<AdminCategoryResponse>('/api/admin/categories', body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.adminProducts }),
+  });
+}
+
+export function useUpdateCategory() {
+  const queryClient = useQueryClient();
+  return useMutation<AdminCategoryResponse, unknown, { id: number; data: UpdateCategoryRequest }>({
+    mutationFn: ({ id, data }) =>
+      api.patch<AdminCategoryResponse>(`/api/admin/categories/${id}`, data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.adminProducts }),
+  });
+}
+
+export function useDeleteCategory() {
+  const queryClient = useQueryClient();
+  return useMutation<OkResponse, unknown, number>({
+    mutationFn: (id) => api.delete<OkResponse>(`/api/admin/categories/${id}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.adminProducts }),
   });
 }
 

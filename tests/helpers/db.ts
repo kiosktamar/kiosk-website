@@ -8,7 +8,7 @@ export async function resetDatabase(): Promise<void> {
   const adminPassword = process.env.ADMIN_PASSWORD || 'admin-password-123';
 
   // Truncate all 10 tables with RESTART IDENTITY CASCADE
-  await prisma.$executeRawUnsafe(`
+  await prisma.$executeRaw`
     TRUNCATE TABLE
       "OrderItemToppings",
       "OrderItems",
@@ -21,7 +21,7 @@ export async function resetDatabase(): Promise<void> {
       "KioskSettings",
       "Users"
     RESTART IDENTITY CASCADE;
-  `);
+  `;
 
   await seedDatabase(prisma, { adminPhone, adminPassword });
 }
